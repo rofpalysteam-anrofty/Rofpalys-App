@@ -1,0 +1,14 @@
+# secrets and build output: never commit these
+*.keystore
+*.jks
+*.pass
+*SECRETS*
+dist/
+windows/Rofpalys.exe
+android/app/build/
+android/build/
+android/.gradle/
+*.apk
+__pycache__/
+windows/shell/
+android/app/src/main/assets/shell/

@@ -1,0 +1,7 @@
+{
+  "github": "",
+  "android": "Rofpalys.apk",
+  "windows": "Rofpalys-Windows.zip",
+  "termux_dir": "termux",
+  "termux_install": "install.sh"
+}
