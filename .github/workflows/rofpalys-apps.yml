@@ -52,14 +52,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Install the Android platform and build-tools
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      # The GitHub machine (ubuntu-latest) already has the Android SDK: no extra action needed (the action
+      # android-actions/setup-android failed here, so it is not used any more).
+      - name: Android SDK (platform 34 + build-tools 34.0.0)
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK folder: $SDK"
+          ls "$SDK" || true
+          SDKM="$(command -v sdkmanager || true)"
+          [ -n "$SDKM" ] || SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK" --install "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK" > android/local.properties
 
       - name: The shared first screen (shell/) into the app
         run: python3 tools/sync_shell.py
