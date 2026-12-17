@@ -1,0 +1,160 @@
+# Rofpalys apps - builds Rofpalys.apk (Android) and Rofpalys-Windows.zip on GitHub and puts them in a Release.
+#
+# It starts by itself when you push this repository (the first time, and whenever the file VERSION changes) - or by hand:
+#     Actions -> "Rofpalys apps" -> Run workflow
+# After about 5 minutes the page  Releases  has the newest release with the two files, and these links always give the newest ones:
+#     https://github.com/USER/REPO/releases/latest/download/Rofpalys.apk
+#     https://github.com/USER/REPO/releases/latest/download/Rofpalys-Windows.zip
+# The web page of your Rofpalys server links to exactly these (rofpalys server 1 github USER/REPO), so nobody has to open GitHub.
+#
+# SIGNING (recommended, once): Android only installs a new APK OVER the old app when both are signed with the same key.
+# Without the two secrets below every build gets a different throw-away key: the app installs fine, but an update asks to uninstall the old app first.
+#     python3 tools/make_keystore.py            (makes the key and prints the two values)
+#     GitHub: Settings -> Secrets and variables -> Actions -> New repository secret:
+#         ROFPALYS_KEYSTORE_B64        the long text that the tool prints
+#         ROFPALYS_KEYSTORE_PASSWORD   the password that the tool prints
+name: Rofpalys apps
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths: ['VERSION', '.github/workflows/rofpalys-apps.yml']
+
+permissions:
+  contents: write            # to make the Release
+
+concurrency:
+  group: rofpalys-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          v="$(tr -d ' \r\n' < VERSION)"
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.19.0"; exit 1; }
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+  apk:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      # The GitHub machine (ubuntu-latest) already has the Android SDK: no extra action needed (the action
+      # android-actions/setup-android failed here, so it is not used any more).
+      - name: Android SDK (platform 34 + build-tools 34.0.0)
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK folder: $SDK"
+          ls "$SDK" || true
+          SDKM="$(command -v sdkmanager || true)"
+          [ -n "$SDKM" ] || SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK" --install "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "sdk.dir=$SDK" > android/local.properties
+
+      - name: The shared first screen (shell/) into the app
+        run: python3 tools/sync_shell.py
+
+      - name: Your signing key (optional)
+        env:
+          KS_B64: ${{ secrets.ROFPALYS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/rofpalys.keystore"
+            echo "ROFPALYS_KEYSTORE=$RUNNER_TEMP/rofpalys.keystore" >> "$GITHUB_ENV"
+            echo "Signing with your key."
+          else
+            echo "::warning::No ROFPALYS_KEYSTORE_B64 secret: the APK gets a throw-away key (updates will ask to uninstall the old app). See the top of this file."
+          fi
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          ROFPALYS_KEYSTORE_PASSWORD: ${{ secrets.ROFPALYS_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon -ProfVersion=${{ needs.version.outputs.v }} assembleRelease
+
+      - name: Name the file
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/*.apk dist/Rofpalys.apk
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist/Rofpalys.apk
+
+  windows:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Build Rofpalys-Windows.zip (Go cross-compile, no Windows machine needed)
+        run: python3 windows/build_windows.py --version ${{ needs.version.outputs.v }} --out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Rofpalys-Windows.zip
+
+  release:
+    needs: [version, apk, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums and notes
+        run: |
+          cd dist
+          sha256sum Rofpalys.apk Rofpalys-Windows.zip | tee SHA256SUMS.txt
+          {
+            echo "Rofpalys apps ${{ needs.version.outputs.v }}"
+            echo
+            echo "- **Android**: download \`Rofpalys.apk\`, open it, allow \"install unknown apps\" for your browser once, Install."
+            echo "- **Windows**: download \`Rofpalys-Windows.zip\`, unzip, open \`Rofpalys.exe\` (Windows may warn: the program is not signed)."
+            echo "- First start: type the address of your Rofpalys server (or both addresses, phone A and phone B, separated by a space)."
+            echo
+            echo '```'
+            cat SHA256SUMS.txt
+            echo '```'
+          } > ../NOTES.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.v }}
+          name: Rofpalys apps ${{ needs.version.outputs.v }}
+          body_path: NOTES.md
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/Rofpalys.apk
+            dist/Rofpalys-Windows.zip
+            dist/SHA256SUMS.txt

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rofpalys</string>
+    <string name="channel_playback">Now playing</string>
+    <string name="act_prev">Previous</string>
+    <string name="act_play">Play</string>
+    <string name="act_pause">Pause</string>
+    <string name="act_next">Next</string>
+</resources>

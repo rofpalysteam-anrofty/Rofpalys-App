@@ -1,0 +1,4 @@
+// Rofpalys for Android - Gradle build (the alternative to build_apk.py). Needs the Android SDK + JDK 17 (GitHub Actions has both).
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

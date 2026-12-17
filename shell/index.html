@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rofpalys</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+<main class="card" id="card" aria-live="polite">
+  <img class="logo" src="logo.svg" alt="">
+  <h1>Rofpalys</h1>
+  <section id="s-check" hidden>
+    <p class="state"><i class="dot busy"></i><span id="t-check"></span></p>
+  </section>
+  <section id="s-connect" hidden>
+    <h2 id="t-ctitle"></h2>
+    <p class="sub" id="t-csub"></p>
+    <form id="f-connect" autocomplete="off" novalidate>
+      <div class="field">
+        <input id="in-url" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="300">
+        <button type="button" class="ghost" id="b-paste"></button>
+      </div>
+      <p class="err" id="e-connect" role="alert"></p>
+      <button type="submit" class="primary" id="b-connect"></button>
+      <button type="button" class="link" id="b-cancel" hidden></button>
+    </form>
+  </section>
+  <section id="s-off" hidden>
+    <div class="ic">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v5"/><path d="M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>
+    </div>
+    <h2 id="t-otitle"></h2>
+    <p class="sub" id="t-obody"></p>
+    <p class="state"><i class="dot" id="d-off"></i><span id="t-retrying"></span></p>
+    <p class="addr" id="t-addr"></p>
+    <div class="row">
+      <button type="button" class="primary" id="b-retry"></button>
+      <button type="button" id="b-change"></button>
+    </div>
+  </section>
+  <section id="s-noapp" hidden>
+    <div class="ic warn">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+    </div>
+    <h2 id="t-ntitle"></h2>
+    <p class="sub" id="t-nbody"></p>
+    <p class="code">rofpalys server 1 --tunnel</p>
+    <p class="addr" id="t-naddr"></p>
+    <div class="row">
+      <button type="button" class="primary" id="b-nretry"></button>
+      <button type="button" id="b-nchange"></button>
+    </div>
+  </section>
+  <div class="lang" id="lang"></div>
+  <p class="ver" id="ver"></p>
+</main>
+<script src="shell.js"></script>
+</body>
+</html>

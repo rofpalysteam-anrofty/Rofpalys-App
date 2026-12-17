@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+def rofVersion = (project.findProperty('rofVersion') ?: '5.19.0').toString()
+def rofCode = (rofVersion.split('\\.').collect { it.toInteger() }).with { it[0] * 10000 + it[1] * 100 + it[2] }
+
+android {
+    namespace 'org.rofpalys.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'org.rofpalys.app'
+        minSdk 24
+        targetSdk 34
+        versionCode rofCode
+        versionName rofVersion
+    }
+
+    // A release key (so that a new APK installs over the old one): set these environment variables,
+    // otherwise the APK is signed with the debug key of the build machine.
+    signingConfigs {
+        release {
+            def ks = System.getenv('ROFPALYS_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ROFPALYS_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ROFPALYS_KEY_ALIAS') ?: 'rofpalys'
+                keyPassword System.getenv('ROFPALYS_KEY_PASSWORD') ?: System.getenv('ROFPALYS_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('ROFPALYS_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint {
+        abortOnError false
+    }
+}
+
+// The first screen (type the server address, "server not connected") is shared with the Windows app: it lives in ../../shell and is copied into the assets before every build.
+tasks.register('syncShell', Copy) {
+    from file("${rootDir}/../shell")
+    into file("${projectDir}/src/main/assets/shell")
+}
+tasks.named('preBuild') { dependsOn 'syncShell' }
