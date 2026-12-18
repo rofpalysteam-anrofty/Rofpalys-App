@@ -16,13 +16,13 @@ first screen (`../shell`, shared with the Windows app) where the server address 
 | Way | What you need | Command |
 |-----|---------------|---------|
 | **GitHub Actions** (easiest, no tools) | your GitHub repository made from the folder `rofpalys_app` | push it; the workflow `.github/workflows/rofpalys-apps.yml` builds `Rofpalys.apk` into the **Release** (see the top README) |
-| **Gradle / Android Studio** | Android SDK (platform 34, build-tools 34), JDK 17 | `cd android && gradle -ProfVersion=5.19.0 assembleRelease` (copies `../shell` into the assets by itself) |
+| **Gradle / Android Studio** | Android SDK (platform 34, build-tools 34), JDK 17 | `cd android && gradle -ProfVersion=$(cat ../VERSION) assembleRelease` (copies `../shell` into the assets by itself) |
 | **build_apk.py** (PC or Termux, no Gradle) | JDK 17+, `aapt2`, `d8`, `apksigner`, an `android.jar` (platform 26+) | `python3 android/build_apk.py` |
 
-The Gradle files and the workflow could not be run in the place where this code was written (no Android SDK, no internet to the SDK servers): the first
-GitHub run is the first real test. If it fails, the log of the failed step says why - send it and it will be fixed.
+The Gradle build and the workflow are what GitHub runs for every Release (the APK of every version is built that way). The Java code was written without an Android SDK at hand,
+so the build on GitHub is its real compiler: if a build fails, the log of the failed step says why.
 
-The APK is signed with your own key when you add the two secrets of the top README (`python3 tools/make_keystore.py`). **Keep that key**:
+The APK is signed with your own key when you add the two secrets described in [docs/SETUP.md](../docs/SETUP.md#keep-the-app-updatable-the-signing-key) (`python3 tools/make_keystore.py`). **Keep that key**:
 Android only installs a new APK over the old one when the key is the same. Without it every build gets a throw-away key (the app still installs; an update asks you to remove the old app first).
 
 ## Install on the phone

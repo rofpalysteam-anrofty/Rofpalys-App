@@ -1,0 +1,133 @@
+<div align="center">
+
+<img src="docs/logo.png" alt="Logo Rofpalys" width="120">
+
+# Rofpalys
+
+**Musikmu. HP-mu adalah servernya.**
+
+Pemutar musik dengan halaman web, aplikasi Android dan aplikasi Windows - lagu, akun, dan playlist tetap ada di HP *milikmu sendiri*.
+
+[![Build](https://github.com/rofpalysteam-anrofty/Rofpalys-App/actions/workflows/rofpalys-apps.yml/badge.svg)](https://github.com/rofpalysteam-anrofty/Rofpalys-App/actions/workflows/rofpalys-apps.yml)
+[![Release](https://img.shields.io/github/v/release/rofpalysteam-anrofty/Rofpalys-App?label=release&color=2ad18c)](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest)
+[![Unduhan](https://img.shields.io/github/downloads/rofpalysteam-anrofty/Rofpalys-App/total?color=2ad18c)](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases)
+[![Lisensi](https://img.shields.io/badge/lisensi-GPL--3.0--or--later-blue)](LICENSE)
+
+[**Unduh**](#unduh) &nbsp;·&nbsp; [Tangkapan layar](#tangkapan-layar) &nbsp;·&nbsp; [Cara kerja](#cara-kerja) &nbsp;·&nbsp; [Versi](#versi) &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [English](README.md)
+
+</div>
+
+---
+
+## Apa itu Rofpalys?
+
+Rofpalys memutar musik yang ada di **HP-mu**. Server kecil berjalan di Termux pada HP itu dan menampilkan perpustakaan musikmu sebagai halaman web; **aplikasi Android** dan **aplikasi Windows**
+hanyalah jendela ke halaman itu. Tidak ada layanan cloud milik kami: musik, akun, playlist, dan chat tetap di HP yang menjalankan server.
+
+Repository ini adalah **sisi aplikasi** Rofpalys: kode aplikasi Android dan Windows, workflow GitHub yang membangunnya lalu menaruhnya di [Release](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases),
+dan pemasang Termux (desktop) yang membawa seluruh Rofpalys (halaman web + server).
+
+## Tangkapan layar
+
+<div align="center">
+
+<img src="docs/screenshots/welcome.png" alt="Layar selamat datang" width="49%"> <img src="docs/screenshots/home.png" alt="Beranda dengan daily mix dan pemutar" width="49%">
+<img src="docs/screenshots/songs.png" alt="Daftar lagu" width="49%"> <img src="docs/screenshots/sound-studio.png" alt="Sound Studio dengan 15 preset" width="49%">
+
+<img src="docs/screenshots/phone-home.png" alt="HP: beranda" width="22%"> <img src="docs/screenshots/phone-songs.png" alt="HP: lagu" width="22%"> <img src="docs/screenshots/phone-sound-studio.png" alt="HP: Sound Studio" width="22%">
+
+<sub>Gambar memakai perpustakaan demo berisi nada uji buatan (nama, artis, dan cover-nya karangan), di halaman web - aplikasi menampilkan halaman yang sama.</sub>
+
+</div>
+
+## Fitur
+
+- 🎵 **Pemutar musik lengkap** - perpustakaan, pencarian, playlist, lagu favorit, daily mix, antrean, acak / ulang, lirik gaya karaoke (dengan terjemahan), dan pemutar layar penuh.
+- 🎛️ **Sound Studio** - 15 preset (Bass, Super Bass, Vocal, Slowed, Slowed + Reverb, Lo-Fi, Nightcore, 8D, Cinema, Club ...) plus pengaturan nada dan suara.
+- 🔔 **Berjalan di latar belakang** seperti aplikasi musik - notifikasi berlogo Rofpalys dengan cover, judul, artis, bar progres, dan tombol sebelumnya / putar-jeda / berikutnya, juga di layar kunci. Musik berhenti saat aplikasi digeser dari daftar aplikasi. *(5.19.0)*
+- 📱 **Dua HP, satu perpustakaan** - server di HP A dan di HP B: keduanya aktif → lagu keduanya tampil; satu aktif → hanya lagu HP itu. Login berlaku di keduanya.
+- 👤 **Hanya lewat akun** - masuk dengan e-mail / Gmail atau nomor HP + kata sandi. Tanpa kode akses. Pemilik bisa menutup pendaftaran.
+- 💬 **Chat** antar pengguna servermu · 📊 **Statistik** waktu mendengarkan · 🌍 **Enam bahasa** (English, Bahasa Indonesia, 中文, Deutsch, 日本語, Русский).
+- 🖥️ **Di mana saja** - aplikasi Android, aplikasi Windows, browser apa pun, dan seluruhnya bisa dipasang di Termux / Linux lewat `git`.
+- 🔗 **Link yang selalu sama** (opsional) - ngrok, tunnel Cloudflare, atau alamatmu sendiri.
+
+## Unduh
+
+Setiap Release berisi file di bawah. Yang terbaru selalu ada di link ini:
+
+| Platform | File | |
+|---|---|---|
+| 📱 **Android** 7.0+ | `Rofpalys.apk` | [**Unduh**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest/download/Rofpalys.apk) |
+| 🖥️ **Windows** 10 / 11 | `Rofpalys-Windows.zip` | [**Unduh**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest/download/Rofpalys-Windows.zip) |
+| 🐧 **Termux / Linux** | seluruh Rofpalys, dipasang lewat `git` | [lihat di bawah](#termux--linux-dengan-git) |
+| Semua versi | dengan catatan dan `SHA256SUMS.txt` | [**Releases**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases) |
+
+**Android:** buka file → Android meminta sekali *izinkan pemasangan dari browser ini* → *Pasang*. **Windows:** ekstrak zip → buka `Rofpalys.exe` (SmartScreen bisa memperingatkan karena program belum ditandatangani: *Info lebih lanjut → Tetap jalankan*).
+
+> **Memperbarui aplikasi Android:** APK baru terpasang di atas yang lama hanya jika keduanya ditandatangani dengan kunci yang sama. Selama pemilik repository belum menambahkan kunci tanda tangan
+> ([docs/SETUP.md](docs/SETUP.md#keep-the-app-updatable-the-signing-key)), setiap build memakai kunci sementara dan pembaruan meminta hapus aplikasi lama dulu. Login-mu tetap di server - tidak ada yang hilang.
+
+### Termux / Linux dengan git
+
+```sh
+pkg install -y git python
+git clone --depth 1 https://github.com/rofpalysteam-anrofty/Rofpalys-App.git ~/Rofpalys-App
+sh ~/Rofpalys-App/termux/install.sh
+```
+
+Perbarui nanti: `cd ~/Rofpalys-App && git pull && sh termux/install.sh`.
+
+## Mulai cepat
+
+1. **Jalankan server di HP-mu** (Termux): `rofpalys server 1 --tunnel`. Banner menampilkan alamat (`https://….trycloudflare.com`) dan kunci link.
+2. **Buka alamat itu** di browser mana pun untuk memakai Rofpalys Web - atau pasang **aplikasi** dari [Unduh](#unduh), isi alamat di layar pertama, lalu masuk (atau buat akun gratis).
+3. *(Opsional)* **HP kedua sebagai cadangan:** `rofpalys server 2 --tunnel` di HP B, lalu di HP A `rofpalys server 1 add ALAMAT-B KUNCI-B`. Di aplikasi boleh mengisi kedua alamat, dipisah spasi.
+
+Daftar perintah lengkap (bahasa Inggris): [docs/SERVERS.md](docs/SERVERS.md).
+
+## Cara kerja
+
+```
+  HP A ── rofpalys server 1 ─┐                           ┌─ Rofpalys Web   halaman web (browser di HP atau komputer)
+  HP B ── rofpalys server 2 ─┴─ keduanya aktif = lagu ───┤                 + tempat unduh aplikasi
+                                 kedua HP tampil         └─ Aplikasi (APK Android / Windows)   membuka halaman server-mu
+  Repository ini ── kode aplikasi, membangunnya, dan membagikan unduhan (Releases)
+```
+
+- **Server** (HP A / B) menyimpan musik, akun, playlist, dan chat. Keduanya saling bicara dengan panggilan bertanda tangan (HMAC-SHA256) dan menyalin akun serta profil, sehingga satu login berlaku di keduanya.
+- **Rofpalys Web** adalah halaman webnya, dan **satu-satunya** tempat tombol unduh: satu klik langsung ke file Release - tidak perlu membuka GitHub. Di dalam aplikasi tidak ada tempat unduh.
+- **Aplikasi** hanyalah cangkang kecil di sekitar halaman. Layar pertama meminta alamat server (atau kedua alamat) dan menampilkan *"Sorry, the server is not connected."* bila tidak ada server yang menjawab.
+- **Repository ini** membangun APK Android dan zip Windows di GitHub (Actions) lalu menerbitkannya sebagai Release.
+
+## Versi
+
+Setiap versi punya Release sendiri dengan catatan dan file-nya. Riwayat lengkap ada di [Changelog](CHANGELOG.md) (bahasa Inggris).
+
+| Versi | Tanggal | Yang baru |
+|---|---|---|
+| [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Notifikasi sedang-diputar berlogo Rofpalys (ala aplikasi musik), musik jalan di latar belakang dan berhenti saat aplikasi digeser, perbaikan ngrok, halaman proyek baru |
+| [**5.18.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.18.0) | 2026-12-16 | Rilis pertama: aplikasi Android dan Windows, dua server (HP A / B), hanya lewat akun, tempat unduh, link tetap, pemasangan Termux lewat git |
+
+Membuat versi baru: ubah angka di [`VERSION`](VERSION), tambahkan bagian di [`CHANGELOG.md`](CHANGELOG.md), lalu push - workflow membangunnya dan membuat Release ([docs/SETUP.md](docs/SETUP.md#making-a-new-version)).
+
+## Dokumentasi (bahasa Inggris)
+
+| | |
+|---|---|
+| [docs/SERVERS.md](docs/SERVERS.md) | dua server, semua perintah, link tetap (ngrok / Cloudflare / sendiri), pemberitahuan pendaftaran, akun |
+| [docs/SETUP.md](docs/SETUP.md) | memasang proyek di GitHub-mu, kunci tanda tangan, membuat versi, membangun tanpa GitHub |
+| [android/README.md](android/README.md) | aplikasi Android · [termux/README.md](termux/README.md) pemasangan Termux |
+
+## Catatan jujur
+
+- Aplikasi hanya **menampilkan server milikmu sendiri**. Bila kedua server mati, aplikasi menampilkan *"Sorry, the server is not connected."* dan terus mencoba.
+- Tunnel cepat (`--tunnel`) mendapat **alamat baru setiap server dinyalakan**. Untuk alamat yang tetap pakai link tetap (`rofpalys server 1 link ...`, lihat [docs/SERVERS.md](docs/SERVERS.md#a-fixed-address)).
+  ngrok gratis: 1 GB data dan 20.000 request per bulan, 1 domain per akun (HP A dan HP B butuh dua akun).
+- APK Android dan exe Windows dibangun oleh GitHub dari kode ini. Exe Windows **belum ditandatangani** (berbayar); SHA-256 tiap file ada di `SHA256SUMS.txt`.
+- E-mail / nomor HP pada akun **tidak diverifikasi**; dengan pendaftaran gratis siapa pun yang tahu alamatmu bisa membuat akun - tutup dengan `--signup closed` bila tidak mau.
+- Rofpalys masih dalam pengembangan ("DEV") dan berjalan di HP. Notifikasi dan pemutaran latar belakang 5.19.0 sudah diuji sebagai logika halaman, tetapi **belum di HP atau PC Windows asli** - laporan dan tangkapan layar sangat membantu.
+- Privasi: aplikasi hanya menyimpan alamat server dan bahasa, dan tidak mengirim apa pun ke siapa pun selain servermu sendiri.
+
+## Lisensi
+
+[GPL-3.0-or-later](LICENSE) · Copyright (C) 2026 rofpalys-nagiryu

@@ -1340,7 +1340,7 @@ def cmd_github(o):
     _kick_running()
     inf = DL.info(cfg)
     print("Saved. The download buttons of the web page now go to:\n  Android : %s\n  Windows : %s\n  Termux  : %s" % (inf["android"]["url"], inf["windows"]["url"], inf["termux"]["all"]))
-    print("(They work after the workflow of that repository made its first release.  See rofpalys_app/README.md)")
+    print("(They work after the workflow of that repository made its first release.  See rofpalys_app/docs/SETUP.md)")
     return 0
 
 

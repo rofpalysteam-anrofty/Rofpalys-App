@@ -60,7 +60,7 @@ The app is the same web player in a shell of its own: on Android a WebView with 
 whenever no server answers. The app only stores the address(es); the account, library, playlists, likes and chat stay on the servers, so the same account shows the same data on every device.
 
 * **Download (web page only):** open the address of your server in a browser, sign in, *App Rofpalys* → **Download APK** / **Download for Windows** / the **Termux (desktop)** command (`git clone` + `install.sh`). The links go to `https://github.com/USER/REPO/releases/latest/download/...`; set the repository once with `rofpalys server 1 github USER/REPO`. Android asks once to allow installs from the browser, then *Install* (it can never install silently). The Windows exe is not code-signed: SmartScreen shows "unknown publisher" - More info > Run anyway.
-* **The APK is not built here** (it needs the Android SDK): put the folder `rofpalys_app/` on your GitHub; its workflow builds the APK and the Windows zip and makes a Release. Steps: `rofpalys_app/README.md`.
+* **The APK is not built here** (it needs the Android SDK): put the folder `rofpalys_app/` on your GitHub; its workflow builds the APK and the Windows zip and makes a Release. Steps: `rofpalys_app/docs/SETUP.md`.
 * The logo of the page and of both apps comes from one file, `static/img/logo-mark.svg`. To change it: replace the file and run `python3 rofpalys_app/tools/make_icons.py` (needs rsvg-convert), then `python3 rofpalys_app/tools/sync_shell.py`.
 
 ### Accounts

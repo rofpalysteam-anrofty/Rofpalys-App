@@ -1,190 +1,158 @@
-# Rofpalys App
+<div align="center">
 
-**Rofpalys** is a music player whose music server is *your own phone*. This repository is the **app side** of it:
+<img src="docs/logo.png" alt="Rofpalys logo" width="120">
 
-| What | Where it comes from |
-|------|---------------------|
-| 📱 **Android app** (`Rofpalys.apk`) | built here by GitHub, from `android/` |
-| 🖥️ **Windows app** (`Rofpalys-Windows.zip`) | built here by GitHub, from `windows/` |
-| 🐧 **Termux (desktop) / Linux** with `git` | `termux/` (the whole Rofpalys, installed with `git clone`) |
+# Rofpalys
 
-The apps are small windows onto **Rofpalys Web of your own server**. The music, the accounts, the playlists and the chat stay on the phones that run the servers.
+**Your music. Your phone is the server.**
 
-## How the pieces fit
+A music player with a web page, an Android app and a Windows app - the songs, accounts and playlists stay on *your own* phone.
 
-```
-  Phone A  ──  rofpalys server 1  ─┐                             ┌─ Rofpalys Web   the page (desktop / phone browser)
-  Phone B  ──  rofpalys server 2  ─┴─ (both on = songs of both)  ┤                 + the download place of the apps
-                                                                 └─ App (APK / Windows)  connects to the server
-  This GitHub  ──  the code of the apps, builds them, hands out the downloads
-```
+[![Build](https://github.com/rofpalysteam-anrofty/Rofpalys-App/actions/workflows/rofpalys-apps.yml/badge.svg)](https://github.com/rofpalysteam-anrofty/Rofpalys-App/actions/workflows/rofpalys-apps.yml)
+[![Release](https://img.shields.io/github/v/release/rofpalysteam-anrofty/Rofpalys-App?label=release&color=2ad18c)](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/rofpalysteam-anrofty/Rofpalys-App/total?color=2ad18c)](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%C2%B7%20Windows%20%C2%B7%20Web%20%C2%B7%20Termux-555)
 
-* **Phone A / phone B → the servers.** Both run the same program (`rofpalys_server_1`, `rofpalys_server_2`). Both on → each shows the songs of **both** phones. Only one on →
-  only the songs of that phone. Accounts and profiles are copied between the two, so one login works on both.
-* **Rofpalys Web → the web version + the download place.** The *only* place with download buttons. A click goes **straight to the files of this repository's Release** -
-  nobody has to open GitHub. The apps themselves have **no** download place.
-* **This GitHub → the code, the build and the downloads** of the apps.
+[**Download**](#download) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Versions](#versions) &nbsp;·&nbsp; [Docs](docs/) &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Bahasa Indonesia](README.id.md)
 
-## Download
-
-> Replace `USER/REPO` by this repository (the web page of your server shows the ready links).
-
-| | Link |
-|---|---|
-| Android | [`Rofpalys.apk`](../../releases/latest/download/Rofpalys.apk) |
-| Windows | [`Rofpalys-Windows.zip`](../../releases/latest/download/Rofpalys-Windows.zip) |
-| All releases | [Releases](../../releases) |
-
-**Android:** open the downloaded file → Android asks once to *allow installs from this browser* → *Install*. (Android never installs an app without that one tap.)
-**Windows:** unzip → open `Rofpalys.exe` (Windows SmartScreen may warn: the program is not code-signed → *More info → Run anyway*). `Install.cmd` makes a Start-menu entry.
-**First start:** type the address of your server - or **both** addresses (phone A and phone B) separated by a space. The app keeps them and uses the one that answers; when one
-phone is off it switches to the other by itself. Then sign in with your e-mail or phone number + password (or create the account - free by default). There is **no access code**: only an account gets in.
-When somebody makes an account the server can send one notice *"your account is now connected to this Gmail / phone number"* (see *Sign-up notice* below).
-
-## Termux (desktop) - installed with git
-
-```sh
-pkg install -y git python
-git clone --depth 1 https://github.com/USER/REPO.git ~/REPO
-sh ~/REPO/termux/install.sh
-```
-
-Update later: `cd ~/REPO && git pull && sh termux/install.sh`. Details: [`termux/README.md`](termux/README.md).
-Then: phone A `rofpalys server 1 --tunnel`, phone B `rofpalys server 2 --tunnel`, and on one of them `rofpalys server 1 add ADDRESS-OF-B KEY-OF-B`.
-
-## Put this on YOUR GitHub (once)
-
-1. On github.com make a **new repository** (any name; public repositories build for free).
-2. Put **everything that is inside this folder** (`rofpalys_app/`) into it - upload the files on the GitHub page, or:
-   ```sh
-   cd rofpalys_app
-   git init -b main && git add . && git commit -m "Rofpalys apps"
-   git remote add origin https://github.com/USER/REPO.git
-   git push -u origin main
-   ```
-   The hidden folder **`.github/workflows/`** must be included (it is what builds the apps). When you upload by the web page, drag the folder `.github` too.
-3. The push starts the workflow **Rofpalys apps** by itself (or: *Actions → Rofpalys apps → Run workflow*). After about 5 minutes the **Release** has
-   `Rofpalys.apk`, `Rofpalys-Windows.zip` and `SHA256SUMS.txt`.
-4. Tell your servers where it is (on each phone):
-   ```sh
-   rofpalys server 1 github USER/REPO      # phone B:  rofpalys server 2 github USER/REPO
-   ```
-   The download buttons of the web page then point to `https://github.com/USER/REPO/releases/latest/download/…`.
-
-If *Actions* is disabled, open the **Actions** tab once and press *I understand my workflows, go ahead and enable them*. If the Release step fails with a permission error:
-*Settings → Actions → General → Workflow permissions → Read and write permissions*.
-
-### The same link every time (fixed address)
-
-`--tunnel` alone gives a **new** address each time the server starts. A fixed address stays the same after the server was off and on again:
-
-```sh
-rofpalys server 1 link ngrok my-domain.ngrok-free.dev [AUTHTOKEN]   # the domain of dashboard.ngrok.com > Domains
-rofpalys server 1 link cloudflare music.your-domain.com [TOKEN]   # Cloudflare tunnel + a hostname of your own domain
-rofpalys server 1 link own https://your-address                   # you run the tunnel yourself (Tailscale Funnel, a router ...)
-rofpalys server 1 --tunnel                                         # now the address is always the same
-```
-Free ngrok: 1 GB data and 20,000 requests per month, ONE domain per ngrok account (phone A and phone B = two ngrok accounts), a one-time "Visit Site" page (again every 7 days). Music uses 1 GB quickly; when it is used up the address stops answering until next month.
-
-Each phone has its **own** fixed address (A and B: two addresses); the apps keep both. Without a fixed address the app still finds the new one by itself as long as the *other* phone is on.
-
-### Sign-up notice ("account connected to your Gmail / phone number")
-
-```sh
-rofpalys server 1 notify email YOU@gmail.com      # asks for a Gmail "app password" (2-step verification on, myaccount.google.com/apppasswords)
-rofpalys server 1 notify sms on                   # SMS through the SIM of this phone: pkg install termux-api + the Termux:API app
-rofpalys server 1 notify test SOMEONE@gmail.com   # try it
-```
-It is only a **notice** - nothing has to be answered and the account works at once; the e-mail address / phone number is **not verified**. At most one notice per address per day,
-20 e-mails an hour and 20 SMS a day (every SMS is paid by your SIM). Without this setup nothing is sent and the page does not claim that it was.
-
-### Keep the app updatable: the signing key (recommended, once)
-
-Android installs a new APK **over** the old app only when both are signed with the **same key**. Without a key of yours, every build gets a throw-away key: the app installs fine,
-but an update asks you to uninstall the old app first (your login stays on the server, nothing is lost).
-
-```sh
-python3 tools/make_keystore.py          # needs keytool (a JDK: Termux  pkg install openjdk-17)
-```
-
-It prints two values. Add them as repository secrets (*Settings → Secrets and variables → Actions*): `ROFPALYS_KEYSTORE_B64` and `ROFPALYS_KEYSTORE_PASSWORD`. Keep
-`rofpalys-release.keystore` and `ROFPALYS-SECRETS.txt` safe and **never commit them** (`.gitignore` already excludes them).
-
-### A new version
-
-Change the number in [`VERSION`](VERSION) (e.g. `5.18.1`) and push: the workflow builds again and makes a new Release; the `…/releases/latest/download/…` links follow by themselves.
-
-## Build it yourself (without GitHub)
-
-| What | Needs | Command |
-|------|-------|---------|
-| Android, Gradle | JDK 17, Android SDK (platform 34, build-tools 34) | `cd android && gradle -ProfVersion=$(cat ../VERSION) assembleRelease` (it copies `../shell` by itself) |
-| Android, no Gradle | JDK 17+, `aapt2`, `d8`, `apksigner`, an `android.jar` | `python3 android/build_apk.py` |
-| Windows (from Linux / Termux / Windows) | Go 1.21+ and Python 3 | `python3 windows/build_windows.py --out dist` |
-
-## What is in here
-
-```
-README.md  VERSION  .gitignore
-.github/workflows/rofpalys-apps.yml   builds the APK + the Windows zip, makes the Release
-android/                              the Android app (Java, a WebView + a "now playing" notification) - see android/README.md
-windows/                              the Windows app (Go, one small exe that opens the page in an app window)
-shell/                                the first screen of both apps (type the server address, "server not connected", failover between two servers)
-tools/                                make_keystore.py (the signing key), sync_shell.py, make_icons.py
-termux/                               install.sh (git installer) + player/ (the whole Rofpalys for Termux / Linux)
-```
-
-## Music keeps playing in the background (Android, Windows, web)
-
-* **Android app:** the music goes on when you leave the app (Home / Back / another app / screen off). A **now playing notification** shows the Rofpalys logo, the cover,
-  title, artist, a progress bar you can drag and the buttons previous / play-pause / next - also on the lock screen and for headsets; the music pauses when the headphones come out.
-  The music **stops when you remove the app** from the list of recent apps (swipe it away) or swipe the paused notification. Android 13+ asks once to allow notifications - say yes.
-* **Windows app:** the music goes on when the window is minimised; Windows shows title, artist and cover in its media panel (volume flyout, lock screen, media keys). Closing the window stops it.
-* **Web page:** the browser shows the same media controls (title, artist, cover, seek) on the phone's notification shade / lock screen and on the computer; the tab keeps playing in the background.
-  Closing the tab stops it.
-* Not tested on a real phone or a real Windows PC yet (only the page logic is tested) - if the notification looks different on your phone, send a screenshot.
-
-## Honest notes
-
-* The apps only **show your own server**. If both servers are off the app says *"Sorry, the server is not connected."* and keeps trying (and tries the other phone).
-* A **quick tunnel** (`--tunnel`) gets a new address every time the server starts. Type the new address in the app (*Change server*), or give the server a fixed address
-  with `rofpalys server 1 link ...` (see above).
-* The Android APK and the Windows exe are built by GitHub's machines from this source. The Windows exe is **not code-signed** (that costs money); every download has a SHA-256 in `SHA256SUMS.txt`.
-* Privacy: the app keeps only the server address(es) and the language. Nothing is sent to anyone but your own server.
-
-License: GPL-3.0-or-later · © rofpalys-nagiryu
+</div>
 
 ---
 
-# Bahasa Indonesia (ringkas)
+## What is Rofpalys?
 
-**Rofpalys App** = kode aplikasi Android (APK) dan Windows. GitHub-mu yang membangunnya, lalu tombol **Unduh** di halaman web server-mu langsung mengarah ke file di sini
-(tanpa membuka GitHub; Android tetap meminta satu ketukan "Pasang").
+Rofpalys plays the music that is on **your phone**. A small server runs in Termux on that phone and shows your library as a web page; the **Android app** and the **Windows app** are
+simple windows onto that page. Nothing goes to a cloud service of ours - the music, the accounts, the playlists and the chat stay on the phones that run the servers.
 
-* **HP A / HP B → server** (`rofpalys server 1` / `rofpalys server 2`). Dua-duanya aktif → lagu dari kedua HP tampil. Satu aktif → hanya lagu HP itu.
-* **Rofpalys Web → tampilan web + tempat unduh** (APK, Windows, Termux). Di dalam aplikasi **tidak ada** tempat unduh.
-* **GitHub-mu → tempat kode aplikasi**, membangun APK + Windows otomatis.
+This repository is the **app side** of Rofpalys: the code of the Android and Windows apps, the GitHub workflow that builds them and puts them in a [Release](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases),
+and the Termux (desktop) installer that carries the whole Rofpalys (web page + servers).
 
-**Pasang di GitHub-mu:** buat repository baru → masukkan **semua isi folder `rofpalys_app`** (termasuk folder tersembunyi `.github`) → push → tab *Actions* → *Rofpalys apps*
-→ tunggu ±5 menit → *Releases* berisi `Rofpalys.apk` dan `Rofpalys-Windows.zip`. Lalu di tiap HP: `rofpalys server 1 github USER/REPO` (HP B: `server 2`).
+## Screenshots
 
-**Termux (desktop) pakai git:**
+<div align="center">
+
+<img src="docs/screenshots/welcome.png" alt="Welcome screen with free registration and sign in" width="49%"> <img src="docs/screenshots/home.png" alt="Home with daily mixes and the player bar" width="49%">
+<img src="docs/screenshots/songs.png" alt="Song list" width="49%"> <img src="docs/screenshots/sound-studio.png" alt="Sound Studio with 15 presets" width="49%">
+
+<img src="docs/screenshots/phone-home.png" alt="Phone: home" width="22%"> <img src="docs/screenshots/phone-songs.png" alt="Phone: songs" width="22%"> <img src="docs/screenshots/phone-sound-studio.png" alt="Phone: Sound Studio" width="22%">
+
+<sub>Screenshots use a demo library of generated test tones (the names, artists and covers are made up), in the web page - the apps show the same page.</sub>
+
+</div>
+
+## Features
+
+- 🎵 **A full music player** - library, search, playlists, liked songs, daily mixes, a queue, shuffle / repeat, karaoke-style lyrics (with translation) and a full-screen player.
+- 🎛️ **Sound Studio** - 15 presets (Bass, Super Bass, Vocal, Slowed, Slowed + Reverb, Lo-Fi, Nightcore, 8D, Cinema, Club ...) plus tone and voice controls.
+- 🔔 **Plays in the background** like a music app - a notification with the Rofpalys logo, cover, title, artist, a progress bar and previous / play-pause / next, also on the lock screen. The music stops when you swipe the app away. *(5.19.0)*
+- 📱 **Two phones, one library** - run a server on phone A and one on phone B: with both on you see the songs of both; with one on, only its songs. Logins work on both.
+- 👤 **Accounts only** - sign in with an e-mail / Gmail or a phone number + password. No access code. The owner can close registration.
+- 💬 **Chat** between the people of your server.
+- 📊 **Statistics** of your listening time.
+- 🌍 **Six languages** - English, Bahasa Indonesia, 中文, Deutsch, 日本語, Русский.
+- 🖥️ **Everywhere** - Android app, Windows app, any browser, and the whole thing installs on Termux / Linux with `git`.
+- 🔗 **A link that stays the same** (optional) - ngrok, a Cloudflare tunnel or an address of your own.
+
+## Download
+
+Every Release has the files below. The newest ones are always at these links:
+
+| Platform | File | |
+|---|---|---|
+| 📱 **Android** 7.0+ | `Rofpalys.apk` | [**Download**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest/download/Rofpalys.apk) |
+| 🖥️ **Windows** 10 / 11 | `Rofpalys-Windows.zip` | [**Download**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest/download/Rofpalys-Windows.zip) |
+| 🐧 **Termux / Linux** | the whole Rofpalys, installed with `git` | [see below](#termux--linux-with-git) |
+| All versions | with notes and `SHA256SUMS.txt` | [**Releases**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases) |
+
+**Android:** open the file → Android asks once to *allow installs from this browser* → *Install*. **Windows:** unzip → open `Rofpalys.exe` (SmartScreen may warn because the program is not code-signed: *More info → Run anyway*).
+
+> **Updating the Android app:** a new APK installs over the old one only when both are signed with the same key. Until the owner of this repository has added a signing key
+> ([docs/SETUP.md](docs/SETUP.md#keep-the-app-updatable-the-signing-key)), every build gets a throw-away key and an update asks you to remove the old app first. Your login stays on the server - nothing is lost.
+
+### Termux / Linux with git
+
 ```sh
 pkg install -y git python
-git clone --depth 1 https://github.com/USER/REPO.git ~/REPO
-sh ~/REPO/termux/install.sh
+git clone --depth 1 https://github.com/rofpalysteam-anrofty/Rofpalys-App.git ~/Rofpalys-App
+sh ~/Rofpalys-App/termux/install.sh
 ```
-Perbarui: `cd ~/REPO && git pull && sh termux/install.sh`.
 
-**Kunci tanda tangan (disarankan):** `python3 tools/make_keystore.py` → tambahkan dua secret (`ROFPALYS_KEYSTORE_B64`, `ROFPALYS_KEYSTORE_PASSWORD`) di *Settings → Secrets and variables → Actions*.
-Tanpa itu, tiap build memakai kunci sementara: aplikasi tetap terpasang, tetapi pembaruan meminta hapus aplikasi lama dulu.
+Update later: `cd ~/Rofpalys-App && git pull && sh termux/install.sh`. More: [termux/README.md](termux/README.md).
 
-**Di aplikasi** isi alamat server - boleh dua alamat (HP A dan HP B) dipisah spasi; aplikasi otomatis memakai yang menjawab.
+## Quick start
 
-**Tanpa kode akses:** masuk hanya dengan akun (Gmail atau nomor HP + kata sandi). Saat akun dibuat, server bisa mengirim satu pesan *"akunmu sudah terhubung ke Gmail / nomor HP ini"*:
-`rofpalys server 1 notify email KAMU@gmail.com` (pakai *app password* Gmail) dan/atau `rofpalys server 1 notify sms on` (SMS lewat SIM HP ini + Termux:API). Ini hanya **pemberitahuan**, bukan verifikasi.
+1. **Start the server on your phone** (Termux): `rofpalys server 1 --tunnel`. The banner shows the address (`https://….trycloudflare.com`) and a link key.
+2. **Open that address** in any browser to use Rofpalys Web - or install the **app** from [Download](#download), type the address on its first screen and sign in (or make a free account).
+3. *(Optional)* **A second phone as a backup:** `rofpalys server 2 --tunnel` on phone B, then on phone A `rofpalys server 1 add ADDRESS-OF-B KEY-OF-B`. In the app you can type both addresses, separated by a space.
 
-**Link tetap:** `rofpalys server 1 link ngrok DOMAINMU.ngrok-free.dev` (domain dari dashboard.ngrok.com > Domains; paket gratis: 1 GB data dan 20.000 request per bulan, 1 domain per akun ngrok, jadi HP A dan HP B butuh dua akun) atau `link cloudflare HOSTNAME TOKEN` atau `link own https://ALAMATMU`, lalu `rofpalys server 1 --tunnel`:
-alamatnya selalu sama walau server dimatikan lalu dinyalakan lagi. Tiap HP punya alamat tetap sendiri; aplikasi menyimpan keduanya.
+The full list of commands: [docs/SERVERS.md](docs/SERVERS.md).
 
-**Musik di latar belakang (5.19):** di Android musik tetap jalan saat keluar dari app; ada notifikasi ala Spotify (logo Rofpalys, cover, bar progres yang bisa digeser, tombol sebelumnya / putar-jeda / berikutnya, juga di layar kunci). Musik berhenti saat app digeser dari daftar aplikasi terakhir. Windows dan web menampilkan kontrol media yang sama (judul, artis, cover). Belum diuji di HP / PC asli.
+## How it works
+
+```
+  Phone A ── rofpalys server 1 ─┐                              ┌─ Rofpalys Web   the page (browser on a phone or a computer)
+  Phone B ── rofpalys server 2 ─┴─ both on = songs of both ────┤                 + the download place of the apps
+                                                               └─ Apps (Android APK / Windows)   open the page of your server
+  This repository ── the code of the apps, builds them, hands out the downloads (Releases)
+```
+
+- **The servers** (phone A / B) hold the music, the accounts, the playlists and the chat. They talk to each other with signed calls (HMAC-SHA256) and copy accounts and profiles, so one login works on both.
+- **Rofpalys Web** is the page. It is also the *only* place with download buttons: a click goes straight to the files of the Release - nobody has to open GitHub. The apps have no download place.
+- **The apps** are small shells around the page. The first screen asks for the server address (or both addresses) and says *"Sorry, the server is not connected."* when no server answers.
+- **This repository** builds the Android APK and the Windows zip on GitHub (Actions) and publishes them as a Release.
+
+## Versions
+
+Every version has its own Release with notes and the files. The full history is in the [Changelog](CHANGELOG.md).
+
+| Version | Date | What is new |
+|---|---|---|
+| [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Now-playing notification with the Rofpalys logo (like a music app), music keeps playing in the background and stops when the app is swiped away, ngrok fixes, new project page |
+| [**5.18.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.18.0) | 2026-12-16 | First release: Android and Windows apps, two servers (phone A / B), accounts only, download place, fixed links, Termux install with git |
+
+To make a new version: change the number in [`VERSION`](VERSION), add a section to [`CHANGELOG.md`](CHANGELOG.md) and push - the workflow builds it and makes the Release ([docs/SETUP.md](docs/SETUP.md#making-a-new-version)).
+
+## Documentation
+
+| | |
+|---|---|
+| [docs/SERVERS.md](docs/SERVERS.md) | the two servers, every command, fixed links (ngrok / Cloudflare / own), the sign-up notice, accounts |
+| [docs/SETUP.md](docs/SETUP.md) | put the project on your own GitHub, the signing key, making a version, building without GitHub |
+| [android/README.md](android/README.md) | the Android app: how it is built, files, safety notes |
+| [termux/README.md](termux/README.md) | the Termux (desktop) install |
+| [CHANGELOG.md](CHANGELOG.md) | what changed in each version |
+
+## What is in this repository
+
+```
+README.md · README.id.md · CHANGELOG.md · LICENSE · VERSION
+.github/workflows/rofpalys-apps.yml   builds the APK and the Windows zip, makes the Release
+android/                              the Android app (Java: a WebView, a media notification and a background service)
+windows/                              the Windows app (Go: one small exe that opens the page in an app window)
+shell/                                the first screen of both apps (server address, "server not connected", switching between two servers)
+tools/                                make_keystore.py · sync_shell.py · make_icons.py · release_notes.py
+termux/                               install.sh and player/ (the whole Rofpalys: web page + servers + player, for Termux / Linux)
+docs/                                 the guides and the pictures of this page
+```
+
+## Build it yourself
+
+| What | Needs | Command |
+|------|-------|---------|
+| Android (Gradle) | JDK 17, Android SDK (platform 34, build-tools 34) | `cd android && gradle -ProfVersion=$(cat ../VERSION) assembleRelease` |
+| Android (no Gradle) | JDK 17+, `aapt2`, `d8`, `apksigner`, an `android.jar` | `python3 android/build_apk.py` |
+| Windows (from Linux / Termux / Windows) | Go 1.21+ and Python 3 | `python3 windows/build_windows.py --out dist` |
+
+## Status and honest notes
+
+- The apps only **show your own server**. When both servers are off the app says *"Sorry, the server is not connected."* and keeps trying.
+- A quick tunnel (`--tunnel`) gets a **new address each time** the server starts. For an address that never changes use a fixed link ([docs/SERVERS.md](docs/SERVERS.md#a-fixed-address)).
+- The Android APK and the Windows exe are built by GitHub from this source. The Windows exe is **not code-signed** (that costs money); the SHA-256 of every file is in `SHA256SUMS.txt`.
+- The e-mail / phone number of an account is **not verified**; with free registration anybody who knows your address can make an account - close it with `--signup closed` if that is not what you want.
+- Rofpalys is still in development ("DEV") and runs on a phone. The notification and the background playback of 5.19.0 are tested as page logic, but **not yet on a real phone or a real Windows PC** - reports and screenshots are welcome.
+- Privacy: the apps keep only the server address(es) and the language, and send nothing to anyone except your own server.
+
+## License
+
+[GPL-3.0-or-later](LICENSE) · Copyright (C) 2026 rofpalys-nagiryu

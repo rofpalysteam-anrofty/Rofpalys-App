@@ -1,4 +1,4 @@
-# Rofpalys apps - builds Rofpalys.apk (Android) and Rofpalys-Windows.zip on GitHub and puts them in a Release.
+# Rofpalys apps - builds Rofpalys.apk (Android) and Rofpalys-Windows.zip on GitHub and puts them in a Release (notes from CHANGELOG.md, see tools/release_notes.py).
 #
 # It starts by itself on every push to the main branch (the Release gets the number in the file VERSION) - or by hand:
 #     Actions -> "Rofpalys apps" -> Run workflow
@@ -125,31 +125,28 @@ jobs:
     needs: [version, apk, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4          # for CHANGELOG.md and tools/release_notes.py
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Checksums and notes
+      # The text of the Release is the section of this version in CHANGELOG.md + install help + the SHA-256 of the files.
+      - name: Checksums and release notes
+        id: notes
+        env:
+          V: ${{ needs.version.outputs.v }}
         run: |
-          cd dist
-          sha256sum Rofpalys.apk Rofpalys-Windows.zip | tee SHA256SUMS.txt
-          {
-            echo "Rofpalys apps ${{ needs.version.outputs.v }}"
-            echo
-            echo "- **Android**: download \`Rofpalys.apk\`, open it, allow \"install unknown apps\" for your browser once, Install."
-            echo "- **Windows**: download \`Rofpalys-Windows.zip\`, unzip, open \`Rofpalys.exe\` (Windows may warn: the program is not signed)."
-            echo "- First start: type the address of your Rofpalys server (or both addresses, phone A and phone B, separated by a space)."
-            echo
-            echo '```'
-            cat SHA256SUMS.txt
-            echo '```'
-          } > ../NOTES.md
+          (cd dist && sha256sum Rofpalys.apk Rofpalys-Windows.zip | tee SHA256SUMS.txt)
+          python3 tools/release_notes.py "$V" --repo "$GITHUB_REPOSITORY" --sums dist/SHA256SUMS.txt > NOTES.md
+          echo "title=$(python3 tools/release_notes.py "$V" --title)" >> "$GITHUB_OUTPUT"
+          cat NOTES.md
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.version.outputs.v }}
-          name: Rofpalys apps ${{ needs.version.outputs.v }}
+          name: ${{ steps.notes.outputs.title }}
           body_path: NOTES.md
           make_latest: true
           fail_on_unmatched_files: true
@@ -157,3 +154,21 @@ jobs:
             dist/Rofpalys.apk
             dist/Rofpalys-Windows.zip
             dist/SHA256SUMS.txt
+
+      # Older versions that are in CHANGELOG.md get the same tidy title and notes (their files stay as they are).
+      - name: Tidy the older releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.v }}
+        run: |
+          for old in $(python3 tools/release_notes.py --list); do
+            [ "$old" = "$V" ] && continue
+            if gh release view "v$old" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              python3 tools/release_notes.py "$old" --repo "$GITHUB_REPOSITORY" > "OLD-$old.md"
+              gh release edit "v$old" --repo "$GITHUB_REPOSITORY" --title "$(python3 tools/release_notes.py "$old" --title)" \
+                --notes-file "OLD-$old.md" --latest=false \
+                && echo "updated v$old" || echo "could not update v$old (not important)"
+            else
+              echo "no release v$old - skipped"
+            fi
+          done
