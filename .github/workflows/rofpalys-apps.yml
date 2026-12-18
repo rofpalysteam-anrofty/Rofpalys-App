@@ -1,6 +1,6 @@
 # Rofpalys apps - builds Rofpalys.apk (Android) and Rofpalys-Windows.zip on GitHub and puts them in a Release.
 #
-# It starts by itself when you push this repository (the first time, and whenever the file VERSION changes) - or by hand:
+# It starts by itself on every push to the main branch (the Release gets the number in the file VERSION) - or by hand:
 #     Actions -> "Rofpalys apps" -> Run workflow
 # After about 5 minutes the page  Releases  has the newest release with the two files, and these links always give the newest ones:
 #     https://github.com/USER/REPO/releases/latest/download/Rofpalys.apk
@@ -18,8 +18,7 @@ name: Rofpalys apps
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
-    paths: ['VERSION', '.github/workflows/rofpalys-apps.yml']
+    branches: [main, master]       # every push builds (no 'paths' filter: after a force push with a new history GitHub may skip such a filter)
 
 permissions:
   contents: write            # to make the Release

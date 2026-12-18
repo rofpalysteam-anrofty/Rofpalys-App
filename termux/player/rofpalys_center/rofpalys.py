@@ -384,7 +384,7 @@ PROJ_MANIFEST = {
         'rofpalys_web_stream.py': (16074, 'a8ae358781a94b04'),
     },
     'rofpalys_app': {
-        '.github/workflows/rofpalys-apps.yml': (6166, '51ddfa74b3b9abd3'),
+        '.github/workflows/rofpalys-apps.yml': (6216, 'a45adedfbe3e7cee'),
         '.gitignore': (253, '05c16d81fbac5c33'),
         'README.md': (13649, '9018afa29bd8f42b'),
         'VERSION': (7, '41adddd3faadf3f1'),
