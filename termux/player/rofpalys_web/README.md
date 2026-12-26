@@ -91,7 +91,7 @@ Each phone has its own fixed address; the apps keep both. (Tested with fake `ngr
 * **Statistics** (profile menu): listening time today / this week / all time with a 14-day chart (counted while music really plays, kept on the server per profile), the library in numbers, most played songs and artists.
 * Crossfade, sleep timer, sound quality (original / high / normal / low - the phone converts with ffmpeg and keeps a cache), keyboard shortcuts, Media Session (lock-screen controls).
 * Three looks (Classic, Modern, Cyberpunk), six languages (en, id, zh, de, ja, ru; **English is the default**, a saved choice wins), installable as an app (PWA, needs https or localhost), reduced-motion support.
-* **Novel, Audiobooks and Premium** are placeholders: they show "Sorry, the model is under development, please wait for the next update!".
+* **Novel and Audiobooks** are placeholders: they show "Sorry, the model is under development, please wait for the next update!".
 * Every listener has a profile: favourites, playlists, history, listening time and settings are kept on the phone in `~/.config/rofpalys/web/`.
 
 ### Lyrics translation
@@ -100,7 +100,7 @@ In the lyrics panel the **translate** button puts a translation under every line
 
 ### Rofpalys Chat (accounts only)
 
-Chat like a messenger: friends (invitations), group chats, group playlists, members, search. **Messages are end-to-end encrypted: the phone that runs the server only keeps locked data it cannot read.**
+Chat like a messenger: friends (add one with its **9-digit ID code** - there is no member list), group chats, group playlists. **Messages are end-to-end encrypted: the phone that runs the server only keeps locked data it cannot read.**
 
 * Every account has a key pair made **in the browser / app** (ECDH P-256). The private key is locked with your **vault passphrase** (PBKDF2-SHA256, 600 000 rounds, then AES-256-GCM) before it goes to the server, so a new device can fetch it and open it with the passphrase. On the device that made it a second copy is kept as a non-extractable key in the browser. **If you forget the passphrase nobody can recover old messages**, not even you or the owner of the server; you can reset the vault, and the old messages stay locked.
 * A message is encrypted with a random key (AES-256-GCM); that key is wrapped separately for each person in the chat (ephemeral ECDH + HKDF). The server checks the shape only and stores the envelope. People who join a group later cannot read what was written before they joined.
@@ -122,7 +122,9 @@ rofpalys_server_2/       the server of phone B - the same program (only rofpalys
     rofpalys_web_config.py    web.json: port, signing secret, signup mode, fixed link, GitHub
     rofpalys_web_auth.py      login (signed cookies), slow-down for wrong passwords, host check
     rofpalys_web_accounts.py  accounts.json: Gmail / phone + password (scrypt), sessions, limits, the owner commands
-    rofpalys_web_notify.py    the notice "your account is now connected ..." (SMTP e-mail, SMS through Termux:API)
+    rofpalys_web_notify.py    the mails (Gmail / SMTP): sign-up notice, forgot-password code, "account deleted"; SMS through Termux:API
+    rofpalys_web_vault.py     the private register "User account" (sealed records, locked with 3 passwords; the server can only write)
+    rofpalys_web_update.py    Update from GitHub: check, download, validate, back up, restart
     rofpalys_web_downloads.py the GitHub links of the download place
     rofpalys_web_apps.py      a file added by hand (only a fallback when no GitHub is set)
     rofpalys_web_chat.py      chat.json: friends, groups, locked messages (no plaintext), group playlists

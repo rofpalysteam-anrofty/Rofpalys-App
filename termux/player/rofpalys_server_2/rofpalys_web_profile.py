@@ -20,7 +20,7 @@ MAX_DAYS, MAX_LISTEN_CALL = 400, 300                          # listening time: 
 ID_RE = re.compile(r"^[0-9a-f]{12}$")
 SETTINGS = {                                                 # key -> validator (anything else is dropped)
     "lang": lambda v: v in ("en", "id", "zh", "de", "ja", "ru"),
-    "theme": lambda v: v in ("classic", "modern", "cyberpunk"),
+    "theme": lambda v: v in ("aurora", "classic", "modern", "cyberpunk"),
     "quality": lambda v: v in ("orig", "high", "normal", "low"),
     "accent": lambda v: v in ("cover", "theme"),
     "vis": lambda v: v in ("bars", "wave", "ring", "off"),

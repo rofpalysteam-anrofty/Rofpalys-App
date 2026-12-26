@@ -2,16 +2,17 @@
 # Rofpalys Web - the notice "your account is now connected to this Gmail / phone number"
 # Copyright (C) 2026 rofpalys-nagiryu
 # License: GPL-3.0-or-later  (see: rofpalys --license)
-"""When somebody makes an account, the server sends ONE short message to the e-mail address or the phone number they typed: "your Rofpalys account is now connected to this
-e-mail address / phone number". It is a NOTICE, not a verification: nobody has to answer it, and the account works at once.
+"""Mails and messages of Rofpalys, all sent by a background thread (signing up / asking for a code never waits for the mail server):
 
-  * e-mail: through an SMTP account of the owner (for Gmail: smtp.gmail.com, the Gmail address and an "app password"). The owner sets it once:
-            rofpalys server 1 notify email ME@gmail.com            (asks for the app password)
+  * after sign-up:      ONE short NOTICE "your Rofpalys account is now connected to this e-mail address / phone number" (nobody has to answer it; the account works at once; the address is not verified)
+  * forgot password:    the recovery code (6 digits, 10 minutes, 5 tries) and later "your password was changed"
+  * account deleted:    "your account was deleted"
+  * e-mail: through an SMTP account of the owner (for Gmail: smtp.gmail.com, the Gmail address and an "app password"). The owner sets it once, on the phone:
+            rofpalys server 1 notify email [ME@gmail.com]          (asks for the app password, hidden; no address = DEFAULT_SENDER; every e-mail is in English)
   * SMS:    through the SIM of THIS phone with Termux:API (pkg install termux-api + the Termux:API app + the SMS permission):
             rofpalys server 1 notify sms on                        (every SMS is paid by the SIM of this phone: at most 20 a day)
 Nothing is sent when nothing is set up (the page then does not claim that a message was sent). The settings live in ~/.config/rofpalys/notify.json (readable by the owner only).
-Safety: the message never holds the password; one message per address / number and day, at most 20 e-mails an hour and 20 SMS a day; it is sent by a background thread, so
-signing up never waits for the mail server. Standard library only (smtplib)."""
+Safety: no message ever holds a password; one notice per address / number and day, at most 20 e-mails an hour and 20 SMS a day. Standard library only (smtplib)."""
 import json
 import os
 import re
@@ -29,8 +30,10 @@ import rofpalys_web_config as CF
 FILE = os.path.join(CF.CONFIG_DIR, "notify.json")
 DEFAULT = {"email": {"host": "", "port": 587, "user": "", "password": "", "from": "", "security": "starttls"}, "sms": {"on": False}}
 LANGS = ("en", "id", "de", "ja", "ru", "zh")
+DEFAULT_SENDER = "rofpalysteam@gmail.com"                    # the Gmail of the Rofpalys team sends the mails for now (`notify email` without an address uses it)
 PER_ADDRESS = 24 * 3600                                      # one message per address / number and day
 EMAIL_PER_HOUR, SMS_PER_DAY = 20, 20
+CODE_MINUTES = 10                                            # how long a recovery code works (rofpalys_web_accounts.CODE_TTL)
 
 # subject, e-mail body, SMS. {name} {ident} {url}
 TEXT = {
@@ -58,6 +61,7 @@ WHERE = {"en": "Server: ", "id": "Server: ", "de": "Server: ", "ja": "サーバ�
 
 def compose(kind, lang, name, ident, url=""):
     """-> (subject, body) for an e-mail, or ("", text) for an SMS."""
+    lang = "en" if kind == "email" else lang                  # every e-mail is in English (the SMS follows the language of the person)
     lang = lang if lang in TEXT else "en"
     subj, mail, sms = TEXT[lang]
     where = (WHERE[lang] + url) if url else ""
@@ -65,6 +69,26 @@ def compose(kind, lang, name, ident, url=""):
     if kind == "email":
         return subj, mail.format(name=nm, ident=ident, where=where + "\n" if where else "")
     return "", sms.format(name=nm, ident=ident, where=(" " + where) if where else "")
+
+
+def compose_code(kind, name, code, minutes):
+    """-> (subject, body): the recovery code of "Forgot password" (English). SMS: ("", text)."""
+    nm = re.sub(r"[\r\n]+", " ", str(name or ""))[:40] or "there"
+    if kind == "email":
+        return ("Your Rofpalys code: %s" % code,
+                "Hello %s,\n\nUse this code to choose a new password for your Rofpalys account:\n\n    %s\n\nIt works for %d minutes. If you did not ask for it, ignore this message: "
+                "your password has not been changed and nobody can use this code without this e-mail.\n\nRofpalys" % (nm, code, minutes))
+    return "", "Rofpalys code: %s (works %d minutes). Not you? Ignore this message." % (code, minutes)
+
+
+def compose_changed(kind, name):
+    """-> (subject, body): "your password was changed" (English)."""
+    nm = re.sub(r"[\r\n]+", " ", str(name or ""))[:40] or "there"
+    if kind == "email":
+        return ("Your Rofpalys password was changed",
+                "Hello %s,\n\nThe password of your Rofpalys account was just changed with a code that was sent to this e-mail. All other devices have been signed out.\n"
+                "If this was not you, use \"Forgot password?\" on the sign-in page again and tell the owner of the server.\n\nRofpalys" % nm)
+    return "", "Rofpalys: your password was just changed. Not you? Use Forgot password again."
 
 
 def _clean(d):
@@ -105,6 +129,17 @@ def save(d):
         return True
     except OSError:
         return False
+
+
+def compose_deleted(kind, name, by="owner"):
+    """-> (subject, body): "your account was deleted" (English). by = "you" (in the app) | "owner" (the owner of the server). SMS: ("", text)."""
+    nm = re.sub(r"[\r\n]+", " ", str(name or ""))[:40] or "there"
+    who = "at your request" if by == "you" else "by the owner of the server"
+    if kind == "email":
+        return ("Your Rofpalys account was deleted",
+                "Hello %s,\n\nYour Rofpalys account was deleted %s. Its favourites, playlists, history, settings and chat messages on that server were removed, and every device was signed out.\n"
+                "If you did not expect this, please contact the owner of the server. You can make a new account there at any time.\n\nRofpalys" % (nm, who))
+    return "", "Rofpalys: your account was deleted %s. Not expected? Contact the owner of the server." % who
 
 
 def email_ready(c):
@@ -192,6 +227,18 @@ def send_sms(number, text, timeout=30):
         return False, type(ex).__name__
 
 
+def notice_now(kind, ident, subject, body):
+    """Send one message right now (for the commands of the owner, which have no background thread). -> ("email" | "sms" | "", ok, reason)."""
+    c = load()
+    if kind == "email" and email_ready(c):
+        ok, why = send_email(c, ident, subject, body)
+        return "email", ok, why
+    if kind == "phone" and sms_ready(c):
+        ok, why = send_sms(ident, body)
+        return "sms", ok, why
+    return "", False, "e-mail / SMS is not set up (notify)"
+
+
 class Notifier:
     def __init__(self, log=lambda *a: None):
         self.log = log
@@ -229,10 +276,41 @@ class Notifier:
                 if len(self.last) > 2000:
                     for k in sorted(self.last, key=self.last.get)[:1000]:
                         self.last.pop(k, None)
-                self.q.append((how, ident, name, lang, url))
+                self.q.append((how, ident, name, lang, url, "", ""))
                 self.cv.notify()
             return how
         except Exception as ex:                              # a notice must never break a sign-up
+            self.log("notify: %r" % (ex,))
+            return ""
+
+    def code(self, kind, ident, name, code, minutes=10):
+        """Queue the recovery code. -> "email" | "sms" | "" (nothing set up) | "limit". The same hourly / daily caps as the notices; no once-a-day rule (the account module has its own gap)."""
+        return self._later("code", kind, ident, name, code)
+
+    def changed(self, kind, ident, name):
+        """Queue "your password was changed"."""
+        return self._later("changed", kind, ident, name, "")
+
+    def deleted(self, kind, ident, name, by="you"):
+        """Queue "your account was deleted"."""
+        return self._later("deleted", kind, ident, name, by)
+
+    def _later(self, mode, kind, ident, name, code):
+        try:
+            how = self.plan(kind)
+            if not how:
+                return ""
+            now = time.time()
+            with self.lock:
+                self.hour = [t for t in self.hour if now - t < 3600]
+                self.day = [t for t in self.day if now - t < 86400]
+                if (how == "email" and len(self.hour) >= EMAIL_PER_HOUR) or (how == "sms" and len(self.day) >= SMS_PER_DAY):
+                    return "limit"
+                (self.hour if how == "email" else self.day).append(now)
+                self.q.append((how, ident, name, "en", "", mode, code))
+                self.cv.notify()
+            return how
+        except Exception as ex:
             self.log("notify: %r" % (ex,))
             return ""
 
@@ -241,12 +319,20 @@ class Notifier:
             with self.lock:
                 while not self.q:
                     self.cv.wait()
-                how, ident, name, lang, url = self.q.pop(0)
+                how, ident, name, lang, url, mode, code = self.q.pop(0)
             try:
                 c = load()
-                subj, body = compose("email" if how == "email" else "phone", lang, name, ident, url)
+                kind = "email" if how == "email" else "phone"
+                if mode == "code":
+                    subj, body = compose_code(kind, name, code, CODE_MINUTES)
+                elif mode == "changed":
+                    subj, body = compose_changed(kind, name)
+                elif mode == "deleted":
+                    subj, body = compose_deleted(kind, name, code)
+                else:
+                    subj, body = compose(kind, lang, name, ident, url)
                 ok, why = send_email(c, ident, subj, body) if how == "email" else send_sms(ident, body)
-                self.log("notify: %s to %s %s" % (how, mask(ident), "sent" if ok else "FAILED (%s)" % why))
+                self.log("notify: %s%s to %s %s" % (mode + " " if mode else "", how, mask(ident), "sent" if ok else "FAILED (%s)" % why))
             except Exception as ex:
                 self.log("notify: worker %r" % (ex,))
 

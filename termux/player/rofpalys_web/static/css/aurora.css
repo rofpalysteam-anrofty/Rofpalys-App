@@ -1,0 +1,263 @@
+/* Rofpalys Web - "Aurora": the glass look (the default theme since 5.20)
+   A slow aurora behind everything takes its colour from the cover of the song that plays; surfaces are see-through glass with a hairline edge;
+   the sidebar is a floating dock that opens on hover, the player is a floating capsule with a spinning record and a progress ring.
+   Light on purpose: the moving part is ONE layer that only moves with transform (the GPU does it), blur is used on 4 small things only
+   (dock, capsule, menus, tab bar), everything else is plain translucent colour. "Lite" (weak phones) and "Animations off" turn the movement and the blur off.
+   Only theme variables of base.css are used. Copyright (C) 2026 rofpalys-nagiryu - GPL-3.0-or-later */
+
+/* three colours of the aurora; registered so that they glide from one song to the next instead of jumping */
+@property --au1 { syntax: '<color>'; inherits: true; initial-value: #5d6cff; }
+@property --au2 { syntax: '<color>'; inherits: true; initial-value: #8b5cff; }
+@property --au3 { syntax: '<color>'; inherits: true; initial-value: #1fd6c4; }
+
+html[data-theme="aurora"] {
+  --bg: #070812; --side: transparent;
+  --panel: rgba(255, 255, 255, .05); --panel2: rgba(255, 255, 255, .085); --hover: rgba(255, 255, 255, .14);
+  --row: rgba(255, 255, 255, .075); --card: rgba(255, 255, 255, .055); --card2: rgba(255, 255, 255, .1); --grid: rgba(255, 255, 255, .11);
+  --accent: #8aa4ff; --accent2: #b4c4ff; --gold: #7ff0d4; --text: #f4f6ff; --dim: #a5adc6; --red: #ff6b8b; --ok: #5eeaa6; --warn: #ffc46b; --info: #6cc4ff; --violet: #b18cff;
+  --on-accent: #070a1c; --lyr: #c5ccdf;
+  --r: 24px; --rs: 16px; --btn-r: 999px; --cut: 0px; --glow: 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent); --caps: none; --track: 5px;
+  --font: Inter, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", "Noto Sans", "Noto Sans CJK SC", "Noto Sans JP", sans-serif;
+  --font-head: var(--font); --ls: 0;
+  --edge: rgba(255, 255, 255, .1); --glass: rgba(20, 22, 38, .58); --glass-solid: rgba(22, 24, 42, .9); --lift: inset 0 1px 0 rgba(255, 255, 255, .13);
+  --dock-w: 100px;
+  color-scheme: dark;
+}
+/* "Accent: cover" - and before any song has played - uses the aurora blue */
+html[data-theme="aurora"][data-accent="cover"] { --accent: rgb(var(--cover-rgb, 138 164 255)); --accent2: color-mix(in srgb, rgb(var(--cover-rgb, 138 164 255)) 70%, white); }
+html[data-theme="aurora"] body { background: var(--bg); }
+
+/* ============================================================ the aurora behind everything */
+html[data-theme="aurora"] .shell { isolation: isolate; overflow: hidden; background: var(--bg);
+  --au1: rgb(var(--cover-rgb, 138 164 255));
+  --au2: color-mix(in oklch, rgb(var(--cover-rgb, 138 164 255)) 45%, #8b5cff);
+  --au3: color-mix(in oklch, rgb(var(--cover-rgb, 138 164 255)) 40%, #1fb8e8);
+  transition: --au1 1.8s ease, --au2 1.8s ease, --au3 1.8s ease, grid-template-columns .3s cubic-bezier(.2, .8, .2, 1); }
+html[data-theme="aurora"] .shell::before { content: ""; position: absolute; inset: -30%; z-index: 0; pointer-events: none; will-change: transform;
+  background:
+    radial-gradient(40% 36% at 26% 30%, color-mix(in srgb, var(--au1) 82%, transparent), transparent 72%),
+    radial-gradient(36% 40% at 76% 26%, color-mix(in srgb, var(--au2) 68%, transparent), transparent 72%),
+    radial-gradient(44% 42% at 62% 72%, color-mix(in srgb, var(--au3) 58%, transparent), transparent 74%),
+    radial-gradient(32% 32% at 16% 64%, color-mix(in srgb, var(--au2) 44%, transparent), transparent 72%);
+  animation: auDrift 48s ease-in-out infinite alternate; }
+html[data-theme="aurora"] .shell::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 8, 18, 0) 30%, rgba(7, 8, 18, .3) 100%); }
+@keyframes auDrift {
+  0% { transform: translate3d(-2%, -1%, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3%, 2%, 0) rotate(6deg) scale(1.08); }
+  100% { transform: translate3d(-1%, 3%, 0) rotate(-4deg) scale(1.03); }
+}
+html[data-theme="aurora"] .shell > .stage, html[data-theme="aurora"] .shell > .right { z-index: 1; }
+html[data-theme="aurora"] .ambient { display: none; }
+html[data-theme="aurora"] .shell::before, html[data-theme="aurora"] .shell::after { z-index: 0; }                         /* the aurora does what the tinted top of the page did */
+
+/* ============================================================ the frame */
+html[data-theme="aurora"] .shell { padding: 0; gap: 0; grid-template-columns: var(--dock-w) minmax(0, 1fr) var(--right-w, 0px); grid-template-rows: minmax(0, 1fr); grid-template-areas: "side stage right"; }
+html[data-theme="aurora"] .stage { background: none; border-radius: 0; overflow: hidden; }
+html[data-theme="aurora"] .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 150px; z-index: 20; pointer-events: none; background: linear-gradient(to top, rgba(7, 8, 18, .88), rgba(7, 8, 18, 0)); }
+html[data-theme="aurora"] .main { padding: 84px 36px 150px 10px; }
+html[data-theme="aurora"] .view { --mpx: 10px; }
+html[data-theme="aurora"] .right { background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--lift); border-radius: 28px; margin: 14px 14px 14px 0; }
+html[data-theme="aurora"] .shell:not(.with-right) .right { margin: 0; border: 0; }
+html[data-theme="aurora"] .right .rp .cover { border-radius: 22px; }
+
+/* ---------- the dock (the sidebar): an icon rail that opens on hover or focus */
+html[data-theme="aurora"] .side { position: absolute; left: 14px; top: 14px; bottom: auto; width: 72px; max-height: calc(100% - 28px); z-index: 70; display: flex; flex-direction: column; gap: 0; padding: 10px 0 10px; overflow: hidden;
+  background: var(--glass); border: 1px solid var(--edge); border-radius: 36px; box-shadow: var(--lift), 0 24px 60px -14px rgba(0, 0, 0, .7);
+  backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  transition: width .38s cubic-bezier(.2, .8, .2, 1), border-radius .38s cubic-bezier(.2, .8, .2, 1); }
+html[data-theme="aurora"] .side:hover, html[data-theme="aurora"] .side:focus-within { width: 244px; border-radius: 30px; }
+html[data-theme="aurora"] .side-top { background: none; padding: 0; border-radius: 0; }
+html[data-theme="aurora"] .brand { padding: 4px 19px 14px; gap: 12px; font-size: 18px; white-space: nowrap; }
+html[data-theme="aurora"] .brand img { width: 34px; height: 34px; border-radius: 11px; }
+html[data-theme="aurora"] .brand span, html[data-theme="aurora"] .brand em { opacity: 0; transition: opacity .25s; }
+html[data-theme="aurora"] .side:hover .brand span, html[data-theme="aurora"] .side:focus-within .brand span, html[data-theme="aurora"] .side:hover .brand em, html[data-theme="aurora"] .side:focus-within .brand em { opacity: 1; transition-delay: .1s; }
+html[data-theme="aurora"] .shell .brand span, html[data-theme="aurora"] .shell .brand em { display: inline; }
+html[data-theme="aurora"] .shell .brand { justify-content: flex-start; }
+html[data-theme="aurora"] .shell .lib-item { justify-content: flex-start; } html[data-theme="aurora"] .shell .lib-item .lt { display: block; }
+html[data-theme="aurora"] .shell .lib-head .t span { display: inline; } html[data-theme="aurora"] .shell .lib-head .btn.add { display: inline-flex; }
+html[data-theme="aurora"] .brand em { background: linear-gradient(135deg, var(--accent2), var(--accent)); }
+html[data-theme="aurora"] .nav { display: grid; gap: 4px; }
+html[data-theme="aurora"] .shell .nav-i { height: 48px; margin: 0 11px; padding: 0 13px; gap: 16px; border-radius: 24px; justify-content: flex-start; font-weight: 650; font-size: 14.5px; color: var(--dim); position: relative; }
+html[data-theme="aurora"] .shell .nav-i:hover { color: var(--text); background: rgba(255, 255, 255, .07); }
+html[data-theme="aurora"] .shell .nav-i .nl { display: block; opacity: 0; transform: translateX(-8px); transition: opacity .22s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+html[data-theme="aurora"] .side:hover .nav-i .nl, html[data-theme="aurora"] .side:focus-within .nav-i .nl { opacity: 1; transform: none; transition-delay: .08s; }
+html[data-theme="aurora"] .nav-i.on { color: var(--text); background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent), 0 8px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+html[data-theme="aurora"] .nav-i.on .ic { color: var(--accent2); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 80%, transparent)); }
+html[data-theme="aurora"] .shell .nav-i .badge, html[data-theme="aurora"] .shell .nav-i .cbadge { display: grid; position: absolute; left: 30px; top: 5px; margin: 0; min-width: 17px; height: 17px; font-size: 10px; }
+html[data-theme="aurora"] .shell .nav-i .badge[hidden], html[data-theme="aurora"] .shell .nav-i .cbadge[hidden] { display: none; }
+html[data-theme="aurora"] .lib-panel { background: none; border-radius: 0; flex: none; max-height: 0; opacity: 0; margin-top: 0; border-top: 1px solid transparent; transition: max-height .4s cubic-bezier(.2, .8, .2, 1), opacity .25s, margin .3s; }
+html[data-theme="aurora"] .side:hover .lib-panel, html[data-theme="aurora"] .side:focus-within .lib-panel { max-height: calc(100vh - 480px); min-height: 0; opacity: 1; margin-top: 8px; border-top-color: var(--edge); transition-delay: 0s, .12s, 0s; }
+html[data-theme="aurora"] .lib-head { padding: 12px 12px 6px 22px; }
+html[data-theme="aurora"] .lib-head .t { font-size: 13px; letter-spacing: .02em; pointer-events: none; }
+html[data-theme="aurora"] .lib-list { padding: 0 8px 4px; max-height: calc(100vh - 560px); min-height: 0; }
+html[data-theme="aurora"] .lib-item { border-radius: 18px; white-space: nowrap; }
+html[data-theme="aurora"] .lib-item .cover { width: 42px; border-radius: 12px; }
+html[data-theme="aurora"] .side-app { background: none; margin: 4px 11px 0; padding: 8px 10px; border-radius: 24px; white-space: nowrap; }
+html[data-theme="aurora"] .side-app:hover { background: rgba(255, 255, 255, .07); }
+html[data-theme="aurora"] .sa-ic { width: 28px; height: 28px; border-radius: 50%; }
+html[data-theme="aurora"] .shell .sa-tx { display: grid; opacity: 0; transition: opacity .2s; } html[data-theme="aurora"] .side:hover .sa-tx, html[data-theme="aurora"] .side:focus-within .sa-tx { opacity: 1; }
+
+/* ---------- top: round glass buttons + a glass search capsule; the page runs under it and fades */
+html[data-theme="aurora"] .top { padding: 0 36px 0 10px; height: 68px; gap: 10px; }
+html[data-theme="aurora"] .top.solid { background: linear-gradient(to bottom, rgba(7, 8, 18, .8) 30%, rgba(7, 8, 18, 0)); backdrop-filter: none; box-shadow: none; }
+html[data-theme="aurora"] .top .nav-btn, html[data-theme="aurora"] .pill-listen { background: rgba(255, 255, 255, .08); border: 1px solid var(--edge); box-shadow: var(--lift); }
+html[data-theme="aurora"] .top .nav-btn:hover, html[data-theme="aurora"] .pill-listen:hover { background: rgba(255, 255, 255, .16); }
+html[data-theme="aurora"] .top-search { flex-basis: 440px; margin-left: 4px; }
+html[data-theme="aurora"] .top-search input { height: 44px; background: rgba(255, 255, 255, .07); border: 1px solid var(--edge); box-shadow: var(--lift); font-size: 14.5px; }
+html[data-theme="aurora"] .top-search input:hover { background: rgba(255, 255, 255, .11); }
+html[data-theme="aurora"] .top-search input:focus { border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: rgba(255, 255, 255, .12); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent), var(--lift); }
+html[data-theme="aurora"] .avatar { background: linear-gradient(135deg, var(--accent2), var(--violet)); box-shadow: 0 0 0 3px rgba(255, 255, 255, .12), 0 6px 18px -4px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+/* ---------- the player capsule (desktop) */
+html[data-theme="aurora"] .bar { position: absolute; z-index: 60; bottom: 18px; height: 80px; padding: 0 20px 0 10px; gap: 12px; grid-template-columns: minmax(150px, 1fr) minmax(250px, 1.5fr) minmax(0, 1fr);
+  left: calc(var(--dock-w) + (100% - var(--dock-w) - var(--right-w, 0px)) / 2); width: min(980px, calc(100% - var(--dock-w) - var(--right-w, 0px) - 56px)); transform: translateX(-50%);
+  background: var(--glass); border: 1px solid var(--edge); border-radius: 40px; box-shadow: var(--lift), 0 26px 60px -14px rgba(0, 0, 0, .75), 0 0 0 1px rgba(0, 0, 0, .25);
+  backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); transition: left .3s cubic-bezier(.2, .8, .2, 1), width .3s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+html[data-theme="aurora"] .bar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 55%); }
+html[data-theme="aurora"] .bar-l { gap: 14px; }
+html[data-theme="aurora"] .bar-l .cover-slot, html[data-theme="aurora"] .mini .cover-slot { flex: none; position: relative; width: 62px; height: 62px; padding: 3px; border-radius: 50%;
+  background: conic-gradient(var(--accent2) calc(var(--prog, 0) * 1%), rgba(255, 255, 255, .15) 0); }
+html[data-theme="aurora"] .bar-l .cover, html[data-theme="aurora"] .mini .cover { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); animation: auSpin 18s linear infinite; animation-play-state: paused; }
+html.is-playing[data-theme="aurora"] .bar-l .cover, html.is-playing[data-theme="aurora"] .mini .cover { animation-play-state: running; will-change: transform; }
+html[data-theme="aurora"] .bar-l .cover:hover { transform: none; }
+/* the record: grooves, a shine, the hole */
+html[data-theme="aurora"] .bar-l .cover::before, html[data-theme="aurora"] .mini .cover::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 50%; pointer-events: none;
+  background: repeating-radial-gradient(circle, transparent 0 3px, rgba(0, 0, 0, .1) 3px 4px), conic-gradient(from 20deg, transparent 0 8%, rgba(255, 255, 255, .2) 14%, transparent 22% 56%, rgba(255, 255, 255, .14) 64%, transparent 72%); }
+html[data-theme="aurora"] .bar-l .cover::after, html[data-theme="aurora"] .mini .cover::after { content: ""; position: absolute; z-index: 3; inset: 40%; border-radius: 50%; background: #090a14; box-shadow: 0 0 0 2px rgba(255, 255, 255, .22); }
+@keyframes auSpin { to { transform: rotate(360deg); } }
+html[data-theme="aurora"] .bar-title { font-weight: 700; font-size: 14.5px; }
+html[data-theme="aurora"] .bar-play { width: 48px; height: 48px; background: linear-gradient(135deg, var(--accent2), var(--accent)); color: var(--on-accent); box-shadow: 0 10px 24px -6px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, .5); }
+html[data-theme="aurora"] .bar-play:hover { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: var(--on-accent); }
+html[data-theme="aurora"] .bar-seek { --fill: var(--accent2); font-size: 11px; grid-template-columns: 38px 1fr 38px; gap: 6px; }
+html[data-theme="aurora"] .bar-seek .rng { --track: 4px; }
+html[data-theme="aurora"] .bar-vol { width: 92px; }
+html[data-theme="aurora"] .bar-empty .bar-l .cover { animation: none; }
+html[data-theme="aurora"] .bar .btn:hover { background: rgba(255, 255, 255, .1); }
+@media (max-width: 1280px) { html[data-theme="aurora"] .bar-vol { display: none; } }
+@media (max-width: 1060px) { html[data-theme="aurora"] .bar-r .btn:nth-child(3) { display: none; } html[data-theme="aurora"] .bar { padding-right: 12px; } }
+
+/* ============================================================ surfaces: glass, a hairline edge, a lit top edge */
+html[data-theme="aurora"] .card, html[data-theme="aurora"] .v-quick, html[data-theme="aurora"] .set-card, html[data-theme="aurora"] .v-continue, html[data-theme="aurora"] .v-lcard, html[data-theme="aurora"] .v-topcard, html[data-theme="aurora"] .v-mixcard {
+  border: 1px solid rgba(255, 255, 255, .07); box-shadow: var(--lift); }
+html[data-theme="aurora"] .card { padding: 10px; border-radius: 26px; overflow: hidden; transition: background .25s, transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s, border-color .3s; }
+html[data-theme="aurora"] .card:hover { background: var(--card2); transform: translateY(-5px); border-color: rgba(255, 255, 255, .16); box-shadow: var(--lift), 0 22px 44px -16px color-mix(in srgb, var(--accent) 55%, rgba(0, 0, 0, .8)); }
+html[data-theme="aurora"] .card-art { border-radius: 18px; margin-bottom: 10px; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .6); }
+html[data-theme="aurora"] .card.round .card-art { border-radius: 50%; }
+html[data-theme="aurora"] .card-t { font-weight: 650; padding: 0 4px; } html[data-theme="aurora"] .card-s { padding: 0 4px 2px; }
+html[data-theme="aurora"] .card-play { background: linear-gradient(135deg, var(--accent2), var(--accent)); box-shadow: 0 10px 22px -4px color-mix(in srgb, var(--accent) 80%, transparent); }
+/* the light follows the pointer over a card (aurora.js sets --mx / --my) */
+html[data-theme="aurora"] .card::after, html[data-theme="aurora"] .v-quick::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .13), transparent 65%); }
+html[data-theme="aurora"] .card:hover::after, html[data-theme="aurora"] .v-quick:hover::after { opacity: 1; }
+html[data-theme="aurora"] .shelf-row .card { flex-basis: 178px; }
+html[data-theme="aurora"] .shelf-arrow { background: var(--glass-solid); border: 1px solid var(--edge); }
+
+html[data-theme="aurora"] .v-quick { height: 68px; border-radius: 22px; background: var(--card); }
+html[data-theme="aurora"] .v-quick:hover, html[data-theme="aurora"] .v-quick:focus-within { background: var(--card2); box-shadow: var(--lift), 0 16px 34px -14px color-mix(in srgb, var(--accent) 50%, rgba(0, 0, 0, .8)); }
+html[data-theme="aurora"] .v-quick-art { width: 68px; height: 68px; box-shadow: none; padding: 7px; }
+html[data-theme="aurora"] .v-quick-art .cover { border-radius: 16px; } html[data-theme="aurora"] .v-quick.round .v-quick-art .cover { border-radius: 50%; }
+html[data-theme="aurora"] .v-quick-t { font-weight: 650; padding: 0 16px 0 8px; }
+html[data-theme="aurora"] .v-continue { border-radius: 30px; background: linear-gradient(110deg, color-mix(in srgb, var(--hcc) 36%, rgba(255, 255, 255, .05)), var(--card) 88%); }
+
+/* headings: big, tight, a little light on them */
+html[data-theme="aurora"] .v-home-title, html[data-theme="aurora"] .page-title { font-weight: 750; letter-spacing: -.035em; }
+html[data-theme="aurora"] .v-home-title { font-size: clamp(32px, 4.2vw, 54px); background: linear-gradient(95deg, var(--text) 18%, var(--accent2) 62%, color-mix(in srgb, var(--violet) 75%, var(--text))); -webkit-background-clip: text; background-clip: text; }
+html[data-theme="aurora"] .sec-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; display: flex; align-items: center; gap: 12px; }
+html[data-theme="aurora"] .sec-head h2::before { content: ""; width: 5px; height: 22px; border-radius: 4px; background: linear-gradient(180deg, var(--accent2), color-mix(in srgb, var(--violet) 70%, transparent)); flex: none; }
+html[data-theme="aurora"] .v-hero-title { font-weight: 800; letter-spacing: -.04em; }
+html[data-theme="aurora"] .v-hero-art { border-radius: 30px; box-shadow: 0 30px 60px -18px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .1); }
+html[data-theme="aurora"] .v-hero-art.round { border-radius: 50%; }
+html[data-theme="aurora"] .v-body::before { height: 280px; background: linear-gradient(180deg, color-mix(in srgb, var(--hcc) 16%, transparent), transparent); }
+html[data-theme="aurora"] .v-hero-bg { -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+html[data-theme="aurora"] .v-hero-bg::after { background: linear-gradient(180deg, color-mix(in srgb, var(--hcc) 26%, transparent) 0%, rgba(7, 8, 18, .2) 70%, transparent 100%); }
+
+/* buttons, chips, fields */
+html[data-theme="aurora"] .btn.primary, html[data-theme="aurora"] .v-play { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: var(--on-accent); box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+html[data-theme="aurora"] .btn.primary:hover, html[data-theme="aurora"] .v-play:hover { background: linear-gradient(135deg, var(--accent2), var(--accent)); filter: brightness(1.1); }
+html[data-theme="aurora"] .btn.pill:not(.primary), html[data-theme="aurora"] .v-act { background: rgba(255, 255, 255, .07); border-color: var(--edge); box-shadow: var(--lift); }
+html[data-theme="aurora"] .btn.pill:not(.primary):hover, html[data-theme="aurora"] .v-act:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .22); }
+html[data-theme="aurora"] .btn.pill.primary { border-color: transparent; }
+html[data-theme="aurora"] .chip { background: rgba(255, 255, 255, .07); border: 1px solid var(--edge); height: 34px; padding: 0 16px; }
+html[data-theme="aurora"] .chip:hover { background: rgba(255, 255, 255, .14); }
+html[data-theme="aurora"] .chip.on { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: var(--on-accent); border-color: transparent; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--accent) 85%, transparent); }
+html[data-theme="aurora"] .input, html[data-theme="aurora"] .v-field { background: rgba(255, 255, 255, .07); border: 1px solid var(--edge); box-shadow: var(--lift); }
+html[data-theme="aurora"] .input { border-radius: 16px; height: 46px; }
+html[data-theme="aurora"] .v-field:focus-within, html[data-theme="aurora"] .input:focus { border-color: color-mix(in srgb, var(--accent) 70%, transparent); background: rgba(255, 255, 255, .11); }
+html[data-theme="aurora"] .v-icon { background: rgba(255, 255, 255, .08); }
+
+/* song rows */
+html[data-theme="aurora"] .tr-head { background: rgba(7, 8, 18, .55); backdrop-filter: blur(10px); border-bottom-color: var(--edge); border-radius: 18px 18px 0 0; }
+html[data-theme="aurora"] .row { height: 60px; border-radius: 18px; transition: background .18s, box-shadow .18s; }
+html[data-theme="aurora"] .row:hover, html[data-theme="aurora"] .row.sel { background: var(--row); }
+html[data-theme="aurora"] .row.playing { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), rgba(255, 255, 255, .03) 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent); }
+html[data-theme="aurora"] .row .cover, html[data-theme="aurora"] .lib-item .cover { border-radius: 12px; }
+
+/* menus, dialogs, toasts: the only big blurs, and only while they are open */
+html[data-theme="aurora"] .menu { background: var(--glass-solid); border: 1px solid var(--edge); border-radius: 22px; box-shadow: var(--lift), 0 28px 70px -10px rgba(0, 0, 0, .8); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); }
+html[data-theme="aurora"] .menu.sheet { border-radius: 30px 30px 0 0; }
+html[data-theme="aurora"] .menu-item { border-radius: 14px; } html[data-theme="aurora"] .menu-item:hover { background: rgba(255, 255, 255, .1); }
+html[data-theme="aurora"] .modal-back.in { background: rgba(4, 5, 12, .6); }
+html[data-theme="aurora"] .modal { background: var(--glass-solid); border: 1px solid var(--edge); border-radius: 30px; box-shadow: var(--lift), 0 40px 100px -10px rgba(0, 0, 0, .85); backdrop-filter: blur(26px) saturate(1.5); -webkit-backdrop-filter: blur(26px) saturate(1.5); }
+html[data-theme="aurora"] .toast { background: var(--glass-solid); color: var(--text); border: 1px solid var(--edge); backdrop-filter: blur(16px); box-shadow: var(--lift), 0 16px 40px -8px rgba(0, 0, 0, .7); }
+html[data-theme="aurora"] .set-theme, html[data-theme="aurora"] .set-q, html[data-theme="aurora"] .set-vis-b { border-radius: 20px; }
+html[data-theme="aurora"] .set-card { border-radius: 26px; }
+html[data-theme="aurora"] .np-cover-box > .np-cover { border-radius: 34px; }
+html[data-theme="aurora"] .np-play { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: var(--on-accent); box-shadow: 0 14px 34px -8px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+html[data-theme="aurora"] .np-x, html[data-theme="aurora"] .np-more { border: 1px solid var(--edge); }
+
+/* the sign-in page: the same aurora, one glass card */
+html[data-theme="aurora"] .login { background: var(--bg); }
+html[data-theme="aurora"] .login .blob { opacity: .42; filter: blur(70px); }
+html[data-theme="aurora"] .login-card { background: rgba(20, 22, 38, .6); border-color: var(--edge); border-radius: 34px; box-shadow: var(--lift), 0 50px 120px -20px rgba(0, 0, 0, .8); }
+html[data-theme="aurora"] .login .btn.primary { height: 50px; }
+
+/* ============================================================ phones: floating tab pill + glass mini capsule */
+@media (max-width: 859px) {
+  html[data-theme="aurora"] .shell { display: block; }
+  html[data-theme="aurora"] .side, html[data-theme="aurora"] .bar { display: none; }
+  html[data-theme="aurora"] .shell > .stage { position: absolute; inset: 0; background: none; }
+  html[data-theme="aurora"] .stage::after { height: 210px; }
+  html[data-theme="aurora"] .main { padding: 68px 14px calc(196px + env(safe-area-inset-bottom)); }
+  html[data-theme="aurora"] .top { height: 60px; padding: 0 14px; }
+  html[data-theme="aurora"] .top .brand-m { font-weight: 750; letter-spacing: -.02em; }
+  html[data-theme="aurora"] .top .brand-m img { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); }
+  html[data-theme="aurora"] .v-home-title { font-size: 34px; }
+  html[data-theme="aurora"] .page-title { font-size: 30px; }
+  html[data-theme="aurora"] .shelf-row .card { flex-basis: 148px; }
+
+  html[data-theme="aurora"] .tabs { display: flex; left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom)); height: 64px; padding: 6px; gap: 2px; border-radius: 32px; z-index: 65;
+    background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--lift), 0 20px 50px -10px rgba(0, 0, 0, .8); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); }
+  html[data-theme="aurora"] .tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 26px; font-size: 13px; font-weight: 700; color: var(--dim);
+    transition: flex-grow .4s cubic-bezier(.2, .8, .2, 1), background .3s, color .2s; }
+  html[data-theme="aurora"] .tab span:not(.badge) { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: max-width .4s cubic-bezier(.2, .8, .2, 1), opacity .25s; }
+  html[data-theme="aurora"] .tab.on { flex-grow: 2.7; color: var(--text); background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 8px 22px -8px color-mix(in srgb, var(--accent) 80%, transparent); }
+  html[data-theme="aurora"] .tab.on span:not(.badge) { max-width: 110px; opacity: 1; }
+  html[data-theme="aurora"] .tab.on .ic { color: var(--accent2); transform: none; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 80%, transparent)); }
+
+  html[data-theme="aurora"] .mini { left: 14px; right: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); height: 68px; padding: 0 10px 0 6px; gap: 12px; border-radius: 34px; z-index: 66;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), var(--glass); border: 1px solid var(--edge); box-shadow: var(--lift), 0 20px 50px -10px rgba(0, 0, 0, .8);
+    backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); }
+  html[data-theme="aurora"] .mini .cover-slot { width: 56px; height: 56px; }
+  html[data-theme="aurora"] .mini-prog { display: none; }
+  html[data-theme="aurora"] .mini .mt b { font-weight: 700; }
+  html[data-theme="aurora"] .mini-play { width: 46px; height: 46px; background: linear-gradient(135deg, var(--accent2), var(--accent)); color: var(--on-accent); box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--accent) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+  html[data-theme="aurora"] .mini .btn { color: var(--text); }
+}
+
+/* ============================================================ scroll-driven reveal (only where the browser can do it without script) */
+@supports (animation-timeline: view()) {
+  html[data-theme="aurora"]:not(.nomotion):not(.lite) .sec:not(.rise), html[data-theme="aurora"]:not(.nomotion):not(.lite) .v-continue { animation: auReveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+}
+@keyframes auReveal { from { opacity: 0; transform: translateY(28px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* ============================================================ Lite: weak phones / "Animations" off - no moving aurora, no spinning record, no blur */
+html[data-theme="aurora"].nomotion .shell::before, html[data-theme="aurora"].lite .shell::before { animation: none; will-change: auto; }
+html[data-theme="aurora"].nomotion .bar-l .cover, html[data-theme="aurora"].nomotion .mini .cover, html[data-theme="aurora"].lite .bar-l .cover, html[data-theme="aurora"].lite .mini .cover { animation: none; }
+html[data-theme="aurora"].lite { --glass: rgba(22, 24, 42, .97); --glass-solid: rgba(24, 26, 46, .99); }
+html[data-theme="aurora"].lite .side, html[data-theme="aurora"].lite .bar, html[data-theme="aurora"].lite .tabs, html[data-theme="aurora"].lite .mini, html[data-theme="aurora"].lite .menu, html[data-theme="aurora"].lite .modal, html[data-theme="aurora"].lite .toast,
+html[data-theme="aurora"].lite .tr-head { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-theme="aurora"].lite .shell::after { background: linear-gradient(180deg, rgba(7, 8, 18, .2), rgba(7, 8, 18, .55)); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme="aurora"] { --glass: rgba(24, 26, 44, .9); --glass-solid: rgba(26, 28, 48, .97); }
+}
+@media (prefers-reduced-transparency: reduce) { html[data-theme="aurora"] { --glass: rgba(24, 26, 44, .96); --glass-solid: rgba(26, 28, 48, 1); } html[data-theme="aurora"] .side, html[data-theme="aurora"] .bar, html[data-theme="aurora"] .tabs, html[data-theme="aurora"] .mini { backdrop-filter: none; } }

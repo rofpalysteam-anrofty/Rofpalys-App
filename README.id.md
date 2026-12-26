@@ -31,10 +31,10 @@ dan pemasang Termux (desktop) yang membawa seluruh Rofpalys (halaman web + serve
 
 <div align="center">
 
-<img src="docs/screenshots/welcome.png" alt="Layar selamat datang" width="49%"> <img src="docs/screenshots/home.png" alt="Beranda dengan daily mix dan pemutar" width="49%">
-<img src="docs/screenshots/songs.png" alt="Daftar lagu" width="49%"> <img src="docs/screenshots/sound-studio.png" alt="Sound Studio dengan 15 preset" width="49%">
+<img src="docs/screenshots/welcome.jpg" alt="Layar selamat datang" width="49%"> <img src="docs/screenshots/home.jpg" alt="Beranda dengan daily mix dan pemutar" width="49%">
+<img src="docs/screenshots/songs.jpg" alt="Daftar lagu" width="49%"> <img src="docs/screenshots/sound-studio.jpg" alt="Sound Studio dengan 15 preset" width="49%">
 
-<img src="docs/screenshots/phone-home.png" alt="HP: beranda" width="22%"> <img src="docs/screenshots/phone-songs.png" alt="HP: lagu" width="22%"> <img src="docs/screenshots/phone-sound-studio.png" alt="HP: Sound Studio" width="22%">
+<img src="docs/screenshots/phone-home.jpg" alt="HP: beranda" width="22%"> <img src="docs/screenshots/phone-songs.jpg" alt="HP: lagu" width="22%"> <img src="docs/screenshots/phone-sound-studio.jpg" alt="HP: Sound Studio" width="22%">
 
 <sub>Gambar memakai perpustakaan demo berisi nada uji buatan (nama, artis, dan cover-nya karangan), di halaman web - aplikasi menampilkan halaman yang sama.</sub>
 
@@ -47,9 +47,13 @@ dan pemasang Termux (desktop) yang membawa seluruh Rofpalys (halaman web + serve
 - 🔔 **Berjalan di latar belakang** seperti aplikasi musik - notifikasi berlogo Rofpalys dengan cover, judul, artis, bar progres, dan tombol sebelumnya / putar-jeda / berikutnya, juga di layar kunci. Musik berhenti saat aplikasi digeser dari daftar aplikasi. *(5.19.0)*
 - 📱 **Dua HP, satu perpustakaan** - server di HP A dan di HP B: keduanya aktif → lagu keduanya tampil; satu aktif → hanya lagu HP itu. Login berlaku di keduanya.
 - 👤 **Hanya lewat akun** - masuk dengan e-mail / Gmail atau nomor HP + kata sandi. Tanpa kode akses. Pemilik bisa menutup pendaftaran.
-- 💬 **Chat** antar pengguna servermu · 📊 **Statistik** waktu mendengarkan · 🌍 **Enam bahasa** (English, Bahasa Indonesia, 中文, Deutsch, 日本語, Русский).
+- 💬 **Chat** antar pengguna servermu - tambah kontak dengan **kode ID 9 angka** (tidak ada daftar anggota) *(5.20.0)* · 📊 **Statistik** waktu mendengarkan · 🌍 **Enam bahasa** (English, Bahasa Indonesia, 中文, Deutsch, 日本語, Русский).
 - 🖥️ **Di mana saja** - aplikasi Android, aplikasi Windows, browser apa pun, dan seluruhnya bisa dipasang di Termux / Linux lewat `git`.
-- 🔗 **Link yang selalu sama** (opsional) - ngrok, tunnel Cloudflare, atau alamatmu sendiri.
+- 🔗 **Link yang selalu sama** (opsional) - ngrok, tunnel Cloudflare, atau alamatmu sendiri - dengan **alamat terpisah untuk aplikasi** dan untuk **halaman web**; alamat server sudah tertanam di aplikasi, jadi tidak ada yang mengetik nama server. *(5.20.0)*
+- ✨ **Tampilan baru "Aurora"** - panel kaca transparan di atas cahaya lembut yang bergerak, ringan di baterai (mode *Lite* mematikan efeknya). *(5.20.0)*
+- 🔑 **Lupa kata sandi lewat e-mail** - Rofpalys mengirim kode dari sebuah Gmail, lalu kamu membuat kata sandi baru; ada e-mail setelah daftar dan saat akun dihapus; register pribadi **"User account"** (3 kata sandi) hanya ada di server. Tidak ada Premium. *(5.20.0)*
+- ⬇️ **Update dari GitHub di dalam aplikasi** - tanpa APK baru dan tanpa keluar akun (untuk halaman dan server; bagian asli aplikasi tetap butuh APK baru). *(5.20.0)*
+- 🔄 **Perpustakaan memindai sendiri** secara diam-diam setiap aplikasi dibuka - tombol *Pindai koleksi* sudah tidak ada. *(5.20.0)*
 
 ## Unduh
 
@@ -105,6 +109,7 @@ Setiap versi punya Release sendiri dengan catatan dan file-nya. Riwayat lengkap 
 
 | Versi | Tanggal | Yang baru |
 |---|---|---|
+| [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | Tampilan kaca "Aurora", alamat server dan web terpisah (tertanam di aplikasi), e-mail Gmail + lupa kata sandi lewat kode, register pribadi "User account", kode ID untuk Chat, Update dari GitHub di dalam aplikasi, pindai perpustakaan otomatis diam-diam, izin Android lebih lengkap dan sesi media lebih kuat, tanpa Premium |
 | [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Notifikasi sedang-diputar berlogo Rofpalys (ala aplikasi musik), musik jalan di latar belakang dan berhenti saat aplikasi digeser, perbaikan ngrok, halaman proyek baru |
 | [**5.18.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.18.0) | 2026-12-16 | Rilis pertama: aplikasi Android dan Windows, dua server (HP A / B), hanya lewat akun, tempat unduh, link tetap, pemasangan Termux lewat git |
 
@@ -114,7 +119,7 @@ Membuat versi baru: ubah angka di [`VERSION`](VERSION), tambahkan bagian di [`CH
 
 | | |
 |---|---|
-| [docs/SERVERS.md](docs/SERVERS.md) | dua server, semua perintah, link tetap (ngrok / Cloudflare / sendiri), pemberitahuan pendaftaran, akun |
+| [docs/SERVERS.md](docs/SERVERS.md) | dua server, semua perintah, link tetap (ngrok / Cloudflare / sendiri), alamat web vs alamat server, e-mail Gmail, lupa kata sandi, register "User account", kode ID, Update, izin |
 | [docs/SETUP.md](docs/SETUP.md) | memasang proyek di GitHub-mu, kunci tanda tangan, membuat versi, membangun tanpa GitHub |
 | [android/README.md](android/README.md) | aplikasi Android · [termux/README.md](termux/README.md) pemasangan Termux |
 
@@ -124,8 +129,12 @@ Membuat versi baru: ubah angka di [`VERSION`](VERSION), tambahkan bagian di [`CH
 - Tunnel cepat (`--tunnel`) mendapat **alamat baru setiap server dinyalakan**. Untuk alamat yang tetap pakai link tetap (`rofpalys server 1 link ...`, lihat [docs/SERVERS.md](docs/SERVERS.md#a-fixed-address)).
   ngrok gratis: 1 GB data dan 20.000 request per bulan, 1 domain per akun (HP A dan HP B butuh dua akun).
 - APK Android dan exe Windows dibangun oleh GitHub dari kode ini. Exe Windows **belum ditandatangani** (berbayar); SHA-256 tiap file ada di `SHA256SUMS.txt`.
-- E-mail / nomor HP pada akun **tidak diverifikasi**; dengan pendaftaran gratis siapa pun yang tahu alamatmu bisa membuat akun - tutup dengan `--signup closed` bila tidak mau.
-- Rofpalys masih dalam pengembangan ("DEV") dan berjalan di HP. Notifikasi dan pemutaran latar belakang 5.19.0 sudah diuji sebagai logika halaman, tetapi **belum di HP atau PC Windows asli** - laporan dan tangkapan layar sangat membantu.
+- E-mail / nomor HP pada akun **tidak diverifikasi** saat daftar (kode lupa kata sandi hanya membuktikan seseorang bisa membaca kotak surat itu *nanti*); dengan pendaftaran gratis siapa pun yang tahu alamatmu bisa membuat akun - tutup dengan `--signup closed` bila tidak mau.
+- **Kata sandi pengguna tidak pernah disimpan dalam bentuk terbaca** - bahkan tidak di register pribadi "User account" (hanya hash scrypt bergaram), jadi tidak ada yang bisa membacanya, termasuk pemilik.
+- Rofpalys masih dalam pengembangan ("DEV") dan berjalan di HP. Notifikasi dan pemutaran latar belakang 5.19.0 serta **semua yang baru di 5.20.0** (e-mail Gmail, dua alamat, Update dari GitHub, sesi media yang lebih kuat untuk *Output media* Samsung, izin) sudah diuji dengan tes otomatis di komputer,
+  tetapi **belum di HP asli, PC Windows asli, Gmail, ngrok, atau GitHub asli** - laporan dan tangkapan layar sangat membantu.
+- Aplikasi Android masih menampilkan halaman Rofpalys lewat WebView dan aplikasi Windows membukanya di jendela aplikasi browser sistem; sekarang keduanya berbicara ke **alamat server sendiri** yang tertanam di dalamnya.
+- **Update** mengambil file dari repository GitHub-mu sendiri dan **menjalankannya di HP-mu** - arahkan hanya ke repository yang kamu kendalikan. Update tidak bisa mengubah bagian asli aplikasi (itu tetap butuh APK baru).
 - Privasi: aplikasi hanya menyimpan alamat server dan bahasa, dan tidak mengirim apa pun ke siapa pun selain servermu sendiri.
 
 ## Lisensi

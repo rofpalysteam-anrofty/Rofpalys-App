@@ -32,10 +32,10 @@ and the Termux (desktop) installer that carries the whole Rofpalys (web page + s
 
 <div align="center">
 
-<img src="docs/screenshots/welcome.png" alt="Welcome screen with free registration and sign in" width="49%"> <img src="docs/screenshots/home.png" alt="Home with daily mixes and the player bar" width="49%">
-<img src="docs/screenshots/songs.png" alt="Song list" width="49%"> <img src="docs/screenshots/sound-studio.png" alt="Sound Studio with 15 presets" width="49%">
+<img src="docs/screenshots/welcome.jpg" alt="Welcome screen with free registration and sign in" width="49%"> <img src="docs/screenshots/home.jpg" alt="Home with daily mixes and the player bar" width="49%">
+<img src="docs/screenshots/songs.jpg" alt="Song list" width="49%"> <img src="docs/screenshots/sound-studio.jpg" alt="Sound Studio with 15 presets" width="49%">
 
-<img src="docs/screenshots/phone-home.png" alt="Phone: home" width="22%"> <img src="docs/screenshots/phone-songs.png" alt="Phone: songs" width="22%"> <img src="docs/screenshots/phone-sound-studio.png" alt="Phone: Sound Studio" width="22%">
+<img src="docs/screenshots/phone-home.jpg" alt="Phone: home" width="22%"> <img src="docs/screenshots/phone-songs.jpg" alt="Phone: songs" width="22%"> <img src="docs/screenshots/phone-sound-studio.jpg" alt="Phone: Sound Studio" width="22%">
 
 <sub>Screenshots use a demo library of generated test tones (the names, artists and covers are made up), in the web page - the apps show the same page.</sub>
 
@@ -48,11 +48,15 @@ and the Termux (desktop) installer that carries the whole Rofpalys (web page + s
 - 🔔 **Plays in the background** like a music app - a notification with the Rofpalys logo, cover, title, artist, a progress bar and previous / play-pause / next, also on the lock screen. The music stops when you swipe the app away. *(5.19.0)*
 - 📱 **Two phones, one library** - run a server on phone A and one on phone B: with both on you see the songs of both; with one on, only its songs. Logins work on both.
 - 👤 **Accounts only** - sign in with an e-mail / Gmail or a phone number + password. No access code. The owner can close registration.
-- 💬 **Chat** between the people of your server.
+- 💬 **Chat** between the people of your server - add a contact with its **9-digit ID code**, there is no list of members. *(5.20.0)*
 - 📊 **Statistics** of your listening time.
 - 🌍 **Six languages** - English, Bahasa Indonesia, 中文, Deutsch, 日本語, Русский.
 - 🖥️ **Everywhere** - Android app, Windows app, any browser, and the whole thing installs on Termux / Linux with `git`.
-- 🔗 **A link that stays the same** (optional) - ngrok, a Cloudflare tunnel or an address of your own.
+- 🔗 **A link that stays the same** (optional) - ngrok, a Cloudflare tunnel or an address of your own - with a **separate address for the apps** and one for the **web page**, built into the apps so nobody types a server name. *(5.20.0)*
+- ✨ **A new look - "Aurora"** - transparent glass panels over a soft moving light, light on the phone's battery (a *Lite* mode switches the effects off). *(5.20.0)*
+- 🔑 **Forgot password by e-mail** - Rofpalys e-mails a code from a Gmail, then you choose a new password; a mail is sent after sign-up and when an account is deleted; a private register **"User account"** (3 passwords) exists only on the server. There is no Premium. *(5.20.0)*
+- ⬇️ **Update from GitHub inside the app** - no new APK, no sign-out (for the page and the server; the native part of an app still needs a new APK). *(5.20.0)*
+- 🔄 **The library scans itself** quietly whenever the app is opened - there is no *Scan library* button any more. *(5.20.0)*
 
 ## Download
 
@@ -108,6 +112,7 @@ Every version has its own Release with notes and the files. The full history is 
 
 | Version | Date | What is new |
 |---|---|---|
+| [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | New "Aurora" glass look, separate server / web addresses built into the apps, Gmail mails + forgot password by code, private "User account" register, ID codes for Chat, Update from GitHub inside the app, automatic quiet library scan, wider Android permissions and a stronger media session, no Premium |
 | [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Now-playing notification with the Rofpalys logo (like a music app), music keeps playing in the background and stops when the app is swiped away, ngrok fixes, new project page |
 | [**5.18.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.18.0) | 2026-12-16 | First release: Android and Windows apps, two servers (phone A / B), accounts only, download place, fixed links, Termux install with git |
 
@@ -117,7 +122,7 @@ To make a new version: change the number in [`VERSION`](VERSION), add a section 
 
 | | |
 |---|---|
-| [docs/SERVERS.md](docs/SERVERS.md) | the two servers, every command, fixed links (ngrok / Cloudflare / own), the sign-up notice, accounts |
+| [docs/SERVERS.md](docs/SERVERS.md) | the two servers, every command, fixed links (ngrok / Cloudflare / own), the web address vs the server address, the Gmail mails, forgot password, the "User account" register, ID codes, Update, permissions |
 | [docs/SETUP.md](docs/SETUP.md) | put the project on your own GitHub, the signing key, making a version, building without GitHub |
 | [android/README.md](android/README.md) | the Android app: how it is built, files, safety notes |
 | [termux/README.md](termux/README.md) | the Termux (desktop) install |
@@ -149,8 +154,12 @@ docs/                                 the guides and the pictures of this page
 - The apps only **show your own server**. When both servers are off the app says *"Sorry, the server is not connected."* and keeps trying.
 - A quick tunnel (`--tunnel`) gets a **new address each time** the server starts. For an address that never changes use a fixed link ([docs/SERVERS.md](docs/SERVERS.md#a-fixed-address)).
 - The Android APK and the Windows exe are built by GitHub from this source. The Windows exe is **not code-signed** (that costs money); the SHA-256 of every file is in `SHA256SUMS.txt`.
-- The e-mail / phone number of an account is **not verified**; with free registration anybody who knows your address can make an account - close it with `--signup closed` if that is not what you want.
-- Rofpalys is still in development ("DEV") and runs on a phone. The notification and the background playback of 5.19.0 are tested as page logic, but **not yet on a real phone or a real Windows PC** - reports and screenshots are welcome.
+- The e-mail / phone number of an account is **not verified** at sign-up (the forgot-password code only proves that someone can read that mailbox *later*); with free registration anybody who knows your address can make an account - close it with `--signup closed` if that is not what you want.
+- The people's **passwords are never stored in a readable form** - not even in the private "User account" register (only salted scrypt hashes exist), so nobody, including the owner, can read them.
+- Rofpalys is still in development ("DEV") and runs on a phone. The notification and the background playback of 5.19.0 and **everything new in 5.20.0** (the Gmail mails, the two addresses, Update from GitHub, the stronger media session for Samsung's *Output media*, the permissions) are tested by automated tests
+  on a computer, but **not yet on a real phone, a real Windows PC, a real Gmail, ngrok or GitHub** - reports and screenshots are welcome.
+- The Android app still shows the Rofpalys page in a WebView and the Windows app opens it in an app window of the system browser; they now talk to a **server address of their own** that is built into them.
+- **Update** loads files from your own GitHub repository and **runs them on your phone** - point it only at a repository you control. It cannot change the native part of the apps (a new APK is still needed for that).
 - Privacy: the apps keep only the server address(es) and the language, and send nothing to anyone except your own server.
 
 ## License

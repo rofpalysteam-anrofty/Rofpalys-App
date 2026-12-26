@@ -200,6 +200,7 @@
       idLabel, ident,
       h('label', { text: T('login.password') }), pw.el,
       up ? [h('label', { text: T('auth.name_opt') }), name] : null,
+      up ? h('p.auth-keep', { text: T('auth.keep') }) : null,
       up ? null : h('div.auth-row', h('label.check', { for: 'auth-rem' }, remember, h('span', { text: T('auth.remember') })), forgot),
       go, err);
     setKind(kind, false);
@@ -231,11 +232,75 @@
     return { el: form, focus: () => setTimeout(() => (ident.value ? (up && name && !name.value ? name : pw.input) : ident).focus(), 60) };
   }
 
-  /** "Forgot password?": there is no automatic reset, so the owner of the phone resets it with one command */
-  function forgotDialog(ident) {
-    const cmd = (sInfo().cmd || 'rofpalys server 1') + ' account reset ' + (ident || 'name@gmail.com');
-    ui.modal({ title: T('auth.forgot_t'), cls: 'small', body: h('div.set-dlg', h('p', { text: T('auth.forgot_b') }), h('pre.auth-cmd', { text: cmd }), h('p.set-hint', { text: T('auth.forgot_n') })),
-      actions: [{ label: T('app.copy'), on: async () => { await copyTextQuiet(cmd); return false; } }, { label: T('common.close'), primary: true }] });
+  /** "Forgot password?" = the backup: a 6-digit code goes to the Gmail (or the phone number) of the account, and with that code the person chooses a new password.
+      Steps in one dialog: ask (address) -> code (code + new password). When the server cannot send mail yet, the old way is shown: the owner resets it with one command. */
+  function forgotDialog(ident, ctx) {
+    const body = h('div.set-dlg.rec');
+    const m = ui.modal({ title: T('auth.forgot_t'), cls: 'small', body, sticky: true });
+    let target = '', tmr = null, again = 0;
+    const msg = h('div.err', { role: 'alert' });
+    const fail = (ex, fallback) => {
+      if (ex && ex.status === 429 && ex.data && ex.data.error === 'wait') msg.textContent = T('login.wait', { n: ex.data.wait || 30 });
+      else if (ex && ex.data && ex.data.error === 'bad_code') msg.textContent = T('auth.rec_bad');
+      else if (ex && ex.data && ex.data.error === 'limit') msg.textContent = T('login.wait', { n: 60 });
+      else if (ex && ex.data && (ex.data.error === 'email' || ex.data.error === 'ident')) msg.textContent = T('auth.err_email');
+      else if (ex && ex.data && ex.data.error === 'phone') msg.textContent = T('auth.err_phone');
+      else msg.textContent = RW.acct.errText(ex, fallback);
+      ctx.shake && ctx.shake();
+    };
+    const close = h('button', { type: 'button', class: 'btn txt', text: T('common.close'), on: { click: () => { clearInterval(tmr); m.close(); } } });
+    const owner = () => {                                         // the server cannot send codes: the owner resets it on the phone
+      clearInterval(tmr);
+      const cmd = (sInfo().cmd || 'rofpalys server 1') + ' account reset ' + (target || 'name@gmail.com');
+      body.replaceChildren(h('p', { text: T('auth.rec_nochannel') }), h('pre.auth-cmd', { text: cmd }), h('p.set-hint', { text: T('auth.forgot_n') }),
+        h('div.modal-actions', h('button', { type: 'button', class: 'btn txt', text: T('app.copy'), on: { click: () => copyTextQuiet(cmd) } }), h('button', { type: 'button', class: 'btn txt primary', text: T('common.close'), on: { click: () => m.close() } })));
+    };
+    function stepAsk() {
+      clearInterval(tmr); msg.textContent = '';
+      const id = h('input', { class: 'input', type: 'text', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 120, value: ident || '', placeholder: T('auth.email_ph'), 'aria-label': T('auth.email') });
+      const send = h('button', { type: 'submit', class: 'btn txt primary', text: T('auth.rec_send') });
+      const form = h('form', { novalidate: true, on: { submit: async e => {
+        e.preventDefault(); if (send.disabled) return;
+        target = id.value.trim(); msg.textContent = '';
+        if (!target) { id.focus(); return; }
+        send.disabled = true;
+        try { const r = await RW.api.post('/api/account/forgot', { ident: target }); stepCode(r); }
+        catch (ex) { send.disabled = false; if (ex.status === 503 && ex.data && ex.data.error === 'no_channel') owner(); else fail(ex); }
+      } } }, h('p', { text: T('auth.rec_ask') }), id, msg, h('div.modal-actions', close, send));
+      body.replaceChildren(form);
+      setTimeout(() => id.focus(), 60);
+    }
+    function stepCode(r) {
+      msg.textContent = '';
+      const code = h('input', { class: 'input rec-code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, placeholder: '••••••', 'aria-label': T('auth.rec_code'), spellcheck: 'false' });
+      code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, '').slice(0, 6); });
+      const pw = RW.acct.pwField({ auto: 'new-password', placeholder: T('login.password_ph'), label: T('auth.rec_newpw') });
+      const set = h('button', { type: 'submit', class: 'btn txt primary', text: T('auth.rec_set') });
+      const resend = h('button', { type: 'button', class: 'link rec-again', text: T('auth.rec_again') });
+      const left = () => { if (again > 0) { resend.disabled = true; resend.textContent = T('auth.rec_again_in', { n: again }); } else { resend.disabled = false; resend.textContent = T('auth.rec_again'); clearInterval(tmr); } };
+      again = 45; left(); clearInterval(tmr); tmr = setInterval(() => { again--; left(); }, 1000);
+      resend.addEventListener('click', async () => {
+        if (again > 0) return;
+        try { const n = await RW.api.post('/api/account/forgot', { ident: target }); msg.textContent = ''; ui.toast(T('auth.rec_sent', { to: n.to, min: n.minutes }), 'check', 6000); again = 45; left(); clearInterval(tmr); tmr = setInterval(() => { again--; left(); }, 1000); }
+        catch (ex) { fail(ex); }
+      });
+      const form = h('form', { novalidate: true, on: { submit: async e => {
+        e.preventDefault(); if (set.disabled) return;
+        if (code.value.length !== 6) { msg.textContent = T('auth.rec_bad'); code.focus(); return; }
+        if (!pw.input.value) { pw.input.focus(); return; }
+        set.disabled = true; msg.textContent = '';
+        try {
+          const ok = await RW.api.post('/api/account/reset', { ident: target, code: code.value, password: pw.input.value });
+          clearInterval(tmr); pw.input.value = ''; m.close(); ui.toast(T('auth.rec_done'), 'check', 6000); ctx.done(ok.name);
+        } catch (ex) { set.disabled = false; fail(ex); if (ex.data && ex.data.error === 'bad_code') code.select(); }
+      } } },
+        h('p', { text: T('auth.rec_sent', { to: r.to, min: r.minutes || 10 }) }), h('p.set-hint', { text: T('auth.rec_spam') }),
+        h('label', { text: T('auth.rec_code') }), code, h('label', { text: T('auth.rec_newpw') }), pw.el, msg, h('div.rec-more', resend),
+        h('div.modal-actions', close, set));
+      body.replaceChildren(form);
+      setTimeout(() => code.focus(), 60);
+    }
+    stepAsk();
   }
   async function copyTextQuiet(txt) { try { await navigator.clipboard.writeText(txt); ui.toast(T('app.copied'), 'check'); } catch (e) { /* no clipboard */ } }
 
@@ -245,7 +310,7 @@
     const S = ctx.session || {}, box = h('div.auth');
     const canUp = S.signup !== 'closed';
     const cur = { name: '' }, forms = {};
-    const fctx = { session: S, done: ctx.done, shake: ctx.shake, forgot: forgotDialog };
+    const fctx = { session: S, done: ctx.done, shake: ctx.shake, forgot: id => forgotDialog(id, fctx) };
     const back = to => h('button', { type: 'button', class: 'auth-back', 'aria-label': T('common.back'), html: RW.icon('chev-left', 22), on: { click: () => show(to) } });
     const link = (q, label, to) => h('p.auth-switch', h('span', { text: q + ' ' }), h('button', { type: 'button', class: 'link', text: label, on: { click: () => show(to) } }));
     const screens = {

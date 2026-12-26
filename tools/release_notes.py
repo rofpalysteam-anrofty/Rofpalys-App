@@ -4,11 +4,11 @@
 # Copyright (C) 2026 rofpalys-nagiryu
 # License: GPL-3.0-or-later (see: rofpalys --license)
 #
-#   python3 tools/release_notes.py 5.19.0 --repo USER/REPO [--sums dist/SHA256SUMS.txt]   the text of the Release (markdown)
-#   python3 tools/release_notes.py 5.19.0 --title                                          the title of the Release
+#   python3 tools/release_notes.py 5.20.0 --repo USER/REPO [--sums dist/SHA256SUMS.txt]   the text of the Release (markdown)
+#   python3 tools/release_notes.py 5.20.0 --title                                          the title of the Release
 #   python3 tools/release_notes.py --list                                                  every version of CHANGELOG.md, newest first
 #
-# A heading of CHANGELOG.md looks like   ## [5.19.0] - 2026-12-18 - Media notification and background playback
+# A heading of CHANGELOG.md looks like   ## [5.20.0] - 2026-12-18 - Media notification and background playback
 # A version without a section still gets a short, valid text (the build never fails because of the notes).
 import argparse
 import os
@@ -95,7 +95,7 @@ def main(argv):
             print(s[0])
         return 0
     if not a.version or not re.match(r"^\d+\.\d+\.\d+$", a.version):
-        ap.error("give a version like 5.19.0")
+        ap.error("give a version like 5.20.0")
     if a.title:
         print(title(a.version, a.changelog))
     else:

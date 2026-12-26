@@ -4,6 +4,39 @@ All notable changes of the Rofpalys apps and of the Rofpalys that ships with the
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH` and the number in [`VERSION`](VERSION) is the number of the Release.
 Each Release on GitHub shows the section of its own version below (the workflow fills it in from this file).
 
+## [5.20.0] - 2026-12-27 - Aurora look, two addresses, Gmail mails, ID codes and Update inside the app
+
+### Added
+- **A new look, "Aurora":** transparent glass panels over a soft moving light, a floating dock on the phone, one calm accent colour - not like other music apps and light on the battery
+  (a **Lite** mode switches the blur and the animation off; it turns on by itself on weak or touch devices).
+- **A separate address for the apps and for the web page.** `rofpalys server N link ...` is now the **server address** (built into the apps); `rofpalys server N link web ngrok|cloudflare|own ...` is the **web address** for browsers.
+  A browser that opens the server address sees a small page that points to the web address; the apps are recognised and get their page at once. (Courtesy gate, not a lock.)
+- **The server address is built into the apps** (Android and Windows): put it in `server.json` (or the repository variable `ROFPALYS_SERVERS`) and the first screen is skipped - nobody types a server name.
+- **Mails through Gmail** (English): a notice after sign-up, **forgot password → 6-digit code by e-mail → new password** (10 minutes, 5 tries, once), "your password was changed" and **"your account was deleted"**.
+  `rofpalys server N notify email` uses `rofpalysteam@gmail.com` as the sender for now (the app password is typed on the phone).
+- **"User account" - a private register that exists only on the server**: name, e-mail / phone, IP address, time of sign-up, browser / app and later events, locked with **three passwords** (`rofpalys server N users setup | list | show | delete | passwords`).
+  The running server can only add records; the people's passwords are never in it. Deleting an account there deletes the Rofpalys account and e-mails the person.
+- **ID code for Rofpalys Chat:** every account has a **9-digit ID code**; contacts are added by typing it (Chat → Add contact; Copy and *New code* included). Wrong codes are slowed down.
+- **Update from GitHub inside the app** (Settings → About, and `rofpalys server N update`): loads the newest web and server files of **your** GitHub without a new APK and **without signing anybody out**;
+  only an admin account (`rofpalys server N account admin NAME`) can press it; every change is checked, backed up and the server restarts itself. Needs `rofpalys server N github USER/REPO`.
+- **The library scans itself** whenever the app or the page is opened (and after more than 5 minutes away) - quietly, no notification.
+- **Android:** a wider permission list (Notifications, Music and audio, Photos and videos, Nearby devices, Microphone, Camera), a more complete **media session** (local playback attributes, session activity, stop action,
+  richer metadata) so phones such as Samsung can list Rofpalys in their media output panel, a second request for the notification permission when music starts, and a **Media controls** row in Settings.
+
+### Changed
+- **Removed everything "Premium"** (texts and features).
+- **Removed *Scan library*** from Settings (it is automatic now) and **the member list of Chat** (contacts are added with the ID code).
+- Windows and Android builds read the server address from `server.json` / `ROFPALYS_SERVERS` (`tools/sync_shell.py`).
+- Every e-mail is in English (the sign-up notice was in the language of the page before).
+
+### Notes
+- All of this is tested by automated tests on a computer (accounts, the register, the mails with a fake mail server, the two addresses, the ID codes, Update including a real restart with a stand-in for GitHub, the page in a browser at desktop and phone size).
+  It has **not yet been tried on a real phone, a real Windows PC, a real Gmail, a real ngrok / Cloudflare address or the real GitHub download.** The Android Java changes are compiled by the workflow (a Samsung "Output media" listing cannot be tested without the phone).
+- The apps still show the page in a WebView (Android) / the system browser in an app window (Windows); they now use their own built-in server address.
+- **Update** runs code from your own GitHub repository on your phone, and cannot change the native part of the apps - a changed Java / Go file still needs a new APK / zip (the Settings page says so).
+- ngrok free: 1 GB / 20,000 requests a month and one domain per account - a separate web address needs a second ngrok account (or a second hostname on a Cloudflare tunnel).
+- The people's passwords are stored only as scrypt hashes and cannot be shown by anybody; a forgotten password is solved with the e-mailed code.
+
 ## [5.19.0] - 2026-12-18 - Media notification and background playback
 
 ### Added

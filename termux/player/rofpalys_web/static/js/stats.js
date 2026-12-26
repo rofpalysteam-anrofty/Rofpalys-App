@@ -1,7 +1,7 @@
-/* Rofpalys Web - Statistics (listening time, library numbers, top songs and artists) and the "coming soon" page (Novel, Audiobooks, Premium)
+/* Rofpalys Web - Statistics (listening time, library numbers, top songs and artists) and the "coming soon" page (Novel, Audiobooks)
    Copyright (C) 2026 rofpalys-nagiryu - GPL-3.0-or-later
    RW.views.stats(el, args, ctx)   #/stats
-   RW.views.soon(el, args, ctx)    #/soon/<novel|audiobooks|premium> */
+   RW.views.soon(el, args, ctx)    #/soon/<novel|audiobooks> */
 (function () {
   'use strict';
   const RW = window.RW, h = RW.h, ui = RW.ui, P = RW.profile, lib = RW.lib, V = RW.views;
@@ -69,9 +69,9 @@
   };
 
   /* ---------------------------------------------------------------- the part that is not built yet */
-  const SOON = { novel: 1, audiobooks: 1, premium: 1 };
+  const SOON = { novel: 1, audiobooks: 1 };
   V.soon = function (el, args, ctx) {
-    const k = SOON[args[0]] ? args[0] : 'premium';
+    const k = SOON[args[0]] ? args[0] : 'novel';
     ctx.title(T('soon.' + k));
     el.appendChild(h('div.v-soon', h('div.soon-logo', RW.logo(104, 'hero')), h('h1.page-title', { text: T('soon.' + k) }), h('p.soon-msg', { text: T('soon.msg') }),
       h('div.soon-actions', h('button', { type: 'button', class: 'btn pill', text: T('soon.back'), on: { click: () => RW.go('#/home') } }))));

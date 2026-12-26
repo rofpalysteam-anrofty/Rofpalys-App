@@ -36,6 +36,12 @@ MIN_PW, MAX_PW = 8, 128
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2 ** 14, 8, 1
 LOGIN_FAILS = 5                                              # wrong passwords per account before it waits
 REG_PER_HOUR = 6                                             # new accounts per address and hour
+CODE_TTL = 600                                               # a recovery code ("forgot password") works for 10 minutes ...
+CODE_TRIES = 5                                               # ... and for 5 wrong guesses
+CODE_GAP = 45                                                # seconds between two codes for one account
+CODES_PER_HOUR = 5                                           # codes per account and hour
+ID_CODE_RE = re.compile(r"^[1-9][0-9]{8}$")                  # the ID code of an account: 9 digits (shown 482 913 756) - what a friend types to add this person in Rofpalys Chat
+CODE_ASKS_PER_HOUR = 12                                      # "forgot password" asks per IP address and hour (whether the account exists or not)
 
 
 def norm_ident(text, cc="62"):
@@ -115,6 +121,16 @@ def _verify(pw, rec):
         return False
 
 
+def _default_id_code(aid, taken):
+    """The first ID code of an account made from its id (the same number on both servers); the next free number when it is taken."""
+    n = int.from_bytes(hashlib.sha256(("rofpalys-id:" + aid).encode()).digest()[:8], "big") % 900_000_000
+    while True:
+        c = str(100_000_000 + n)
+        if c not in taken:
+            return c
+        n = (n + 1) % 900_000_000
+
+
 def _now_ms():
     return int(time.time() * 1000)
 
@@ -136,6 +152,8 @@ class Accounts:
         self.lock = threading.Lock()
         self.fails = {}                                      # account id -> [count, locked-until, last]
         self.regs = {}                                       # address -> [timestamps]
+        self.codes = {}                                      # account id -> {h, salt, exp, tries, made: [times]}: the recovery code that was sent (only in memory)
+        self.asks = {}                                       # ip -> [timestamps] of "forgot password" asks
         self.db = {"v": 1, "accounts": {}, "tomb": {}}        # tomb: deleted account id -> when (ms): the other server learns about the deletion
         self._mt = None                                      # mtime of the file as we last read / wrote it (the CLI changes the same file: reset / delete)
         self._load()
@@ -153,7 +171,20 @@ class Accounts:
         except (OSError, ValueError, TypeError):
             pass
         self.index = {(v.get("kind"), v.get("ident")): k for k, v in self.db["accounts"].items()}
+        if self._ensure_codes():
+            self._save()
         self._mt = self._stamp()
+
+    def _ensure_codes(self):
+        """Every account has an ID code and no two accounts have the same one (old accounts get theirs here; the later account of a clash gets a new one). -> True when something changed."""
+        changed, seen = False, set()
+        for aid, rec in sorted(self.db["accounts"].items(), key=lambda kv: (int(kv[1].get("created") or 0), kv[0])):
+            c = rec.get("code")
+            if not (isinstance(c, str) and ID_CODE_RE.fullmatch(c)) or c in seen:
+                rec["code"] = c = _default_id_code(aid, seen)
+                changed = True
+            seen.add(c)
+        return changed
 
     def _stamp(self):
         try:
@@ -223,7 +254,11 @@ class Accounts:
             aid = secrets.token_hex(6)
             while aid in self.db["accounts"]:
                 aid = secrets.token_hex(6)
-            rec = {"kind": kind, "ident": canon, "name": clean_name(name or canon.split("@")[0]), "pw": _hash(password), "epoch": 1, "created": int(now), "last": int(now), "rev": _now_ms()}
+            taken = {r.get("code") for r in self.db["accounts"].values()}
+            code = str(100_000_000 + secrets.randbelow(900_000_000))
+            while code in taken:
+                code = str(100_000_000 + secrets.randbelow(900_000_000))
+            rec = {"kind": kind, "ident": canon, "name": clean_name(name or canon.split("@")[0]), "pw": _hash(password), "epoch": 1, "created": int(now), "last": int(now), "rev": _now_ms(), "code": code}
             self.db["accounts"][aid] = rec
             self.index[(kind, canon)] = aid
             lst.append(now)
@@ -262,6 +297,78 @@ class Accounts:
             if f[0] >= LOGIN_FAILS:
                 f[1] = time.time() + min(900, 30 * 2 ** (f[0] - LOGIN_FAILS))
         return None, "bad"
+
+    # ---- backup: "forgot password" -> a 6-digit code to the e-mail / phone of the account -> a new password
+    def recovery_code(self, ident, ip=""):
+        """-> {"err": reason}  when that is not an e-mail address / phone number (or too many asks from this IP address: "limit"),
+           else {"kind", "canon", "name", "code"}; "code" is "" when there is no such account or it may not get another one right now (the caller answers the same either way:
+           nobody can find out who has an account)."""
+        self._sync()
+        kind, canon = norm_ident(ident, self.cfg.get("country_code", "62"))
+        if kind is None:
+            return {"err": canon}
+        now = time.time()
+        with self.lock:
+            lst = [t for t in self.asks.get(ip, []) if now - t < 3600]
+            if len(lst) >= CODE_ASKS_PER_HOUR:
+                return {"err": "limit"}
+            lst.append(now)
+            self.asks[ip] = lst
+            if len(self.asks) > 500:
+                self.asks.clear()
+            aid = self.index.get((kind, canon))
+            rec = self.db["accounts"].get(aid) if aid else None
+            out = {"kind": kind, "canon": canon, "name": rec["name"] if rec else "", "code": ""}
+            if not rec:
+                return out
+            st = self.codes.setdefault(aid, {"made": []})
+            st["made"] = [t for t in st["made"] if now - t < 3600]
+            if len(st["made"]) >= CODES_PER_HOUR or (st["made"] and now - st["made"][-1] < CODE_GAP):
+                return out
+            code = "%06d" % secrets.randbelow(1000000)
+            salt = secrets.token_bytes(8)
+            st.update(h=hashlib.sha256(salt + code.encode()).hexdigest(), salt=salt, exp=now + CODE_TTL, tries=0)
+            st["made"].append(now)
+            if len(self.codes) > 500:                        # forget the old ones
+                for k in [k for k, v in self.codes.items() if now > v.get("exp", 0) and not v["made"]]:
+                    self.codes.pop(k, None)
+            out["code"] = code
+            return out
+
+    def recovery_reset(self, ident, code, new_password):
+        """-> (account, None) | (None, "bad_code") | (None, password problem). A wrong code, an old code and an unknown account all look the same.
+        The code is checked BEFORE the password rule, so nobody learns anything without the code. A weak new password does not burn a guess."""
+        self._sync()
+        kind, canon = norm_ident(ident, self.cfg.get("country_code", "62"))
+        aid = self.index.get((kind, canon)) if kind else None
+        rec = self.db["accounts"].get(aid) if aid else None
+        code = re.sub(r"\D", "", str(code or ""))[:8]
+        ok = False
+        with self.lock:
+            st = self.codes.get(aid) if aid else None
+            if st and st.get("h"):
+                if time.time() >= st["exp"] or st["tries"] >= CODE_TRIES:
+                    st.pop("h", None)                        # too old / too many wrong guesses: a new code has to be asked for
+                else:
+                    st["tries"] += 1
+                    ok = hmac.compare_digest(st["h"], hashlib.sha256(st["salt"] + code.encode()).hexdigest())
+        if not (ok and rec):
+            if not rec:
+                _verify("x", self._dummy)                    # about the same time as a real answer
+            return None, "bad_code"
+        why = check_password(new_password, canon)
+        if why:
+            with self.lock:
+                st["tries"] = max(0, st["tries"] - 1)
+            return None, why
+        with self.lock:
+            rec["pw"] = _hash(new_password)
+            rec["epoch"] = int(rec.get("epoch", 1)) + 1      # every other device has to sign in again
+            _touch(rec)
+            self.fails.pop(aid, None)
+            st.pop("h", None)
+            self._save()
+        return dict(rec, id=aid), None
 
     # ---- changes
     def change_password(self, aid, old, new):
@@ -315,7 +422,51 @@ class Accounts:
     def listing(self):
         self._sync()
         rows = [(v.get("created", 0), k, v) for k, v in self.db["accounts"].items()]
-        return [dict(id=k, kind=v.get("kind"), ident=v.get("ident"), name=v.get("name"), created=v.get("created", 0), last=v.get("last", 0)) for _c, k, v in sorted(rows, key=lambda r: (r[0], r[1]))]
+        return [dict(id=k, kind=v.get("kind"), ident=v.get("ident"), name=v.get("name"), created=v.get("created", 0), last=v.get("last", 0), code=v.get("code", ""), admin=bool(v.get("admin")))
+                for _c, k, v in sorted(rows, key=lambda r: (r[0], r[1]))]
+
+    # ---- the ID code (Rofpalys Chat: add a contact by typing 9 digits)
+    def by_code(self, code):
+        """The account id that has this ID code (spaces / dashes are ignored), else None."""
+        c = re.sub(r"[\s\-.]", "", str(code or ""))
+        if not ID_CODE_RE.fullmatch(c):
+            return None
+        self._sync()
+        with self.lock:
+            return next((k for k, v in self.db["accounts"].items() if v.get("code") == c), None)
+
+    def new_code(self, aid):
+        """A new random ID code for this account (the old one stops working: use it when somebody you do not want keeps adding you). -> the code or None."""
+        self._sync()
+        with self.lock:
+            rec = self.db["accounts"].get(aid)
+            if not rec:
+                return None
+            taken = {r.get("code") for r in self.db["accounts"].values()}
+            code = str(100_000_000 + secrets.randbelow(900_000_000))
+            while code in taken:
+                code = str(100_000_000 + secrets.randbelow(900_000_000))
+            rec["code"] = code
+            _touch(rec)
+            self._save()
+            return code
+
+    # ---- the owner of the server (may press "Update now" in the app): marked on the phone with  account admin NAME
+    def set_admin(self, aid, on):
+        with self.lock:
+            rec = self.db["accounts"].get(aid)
+            if not rec:
+                return False
+            if on:
+                rec["admin"] = True
+            else:
+                rec.pop("admin", None)
+            self._save()                                     # not _touch: this is a decision of THIS phone, it is not copied to the other server
+            return True
+
+    def is_admin(self, aid):
+        rec = self.get(aid)
+        return bool(rec and rec.get("admin"))
 
     def names(self):
         """{account id: display name} - what other members may see (never the e-mail / phone)."""
@@ -419,6 +570,10 @@ class Accounts:
                 if cur:
                     self.index.pop((cur["kind"], cur["ident"]), None)
                 keep = {k: rec[k] for k in ("kind", "ident", "name", "pw", "epoch", "created", "rev")}
+                if isinstance(rec.get("code"), str) and ID_CODE_RE.fullmatch(rec["code"]):
+                    keep["code"] = rec["code"]
+                if cur and cur.get("admin"):
+                    keep["admin"] = True                      # "owner of THIS phone" stays
                 keep["last"] = max(int(rec.get("last") or 0), int(cur.get("last") or 0) if cur else 0)
                 acc[aid] = keep
                 self.index[(keep["kind"], keep["ident"])] = aid
@@ -436,6 +591,7 @@ class Accounts:
                 elif not cur and rev > tomb.get(aid, 0):
                     tomb[aid] = rev
             if changed or deleted:
+                self._ensure_codes()
                 self._trim_tomb()
                 self._save()
         return changed, deleted
@@ -444,6 +600,6 @@ class Accounts:
         rec = rec or self.db["accounts"].get(aid)
         if not rec:
             return None
-        return {"id": aid, "kind": rec["kind"], "shown": mask(rec["kind"], rec["ident"]), "name": rec["name"], "created": rec.get("created", 0)}
+        return {"id": aid, "kind": rec["kind"], "shown": mask(rec["kind"], rec["ident"]), "name": rec["name"], "created": rec.get("created", 0), "code": rec.get("code", ""), "admin": bool(rec.get("admin"))}
 
 # END-OF-FILE rofpalys_web_accounts.py

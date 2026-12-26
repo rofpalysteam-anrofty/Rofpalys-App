@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build Rofpalys-Windows.zip (Rofpalys.exe + README + Install.cmd + icon) on any computer that has Go (1.21+) and Python 3 -
 Linux, macOS, Windows or Termux (pkg install golang). The exe is cross-compiled; no C compiler, no Windows tools, no downloads (Go standard library only).
-    python3 build_windows.py [--version 5.19.0] [--out ../dist] [--arm64]
+    python3 build_windows.py [--version 5.20.0] [--out ../dist] [--arm64]
 Copyright (C) 2026 rofpalys-nagiryu - GPL-3.0-or-later"""
 import argparse, os, shutil, subprocess, sys, zipfile
 
@@ -14,7 +14,7 @@ def crlf(data):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="5.19.0")
+    ap.add_argument("--version", default="5.20.0")
     ap.add_argument("--out", default=os.path.join(HERE, "..", "dist"))
     ap.add_argument("--arm64", action="store_true", help="build for Windows on ARM instead of x64")
     a = ap.parse_args()
@@ -24,7 +24,10 @@ def main():
     arch = "arm64" if a.arm64 else "amd64"
     # the connect screen is shared with the Android app: copy it next to main.go (go:embed cannot reach outside the folder)
     src, dst = os.path.join(HERE, "..", "shell"), os.path.join(HERE, "shell")
-    if os.path.isdir(src):
+    sync = os.path.join(HERE, "..", "tools", "sync_shell.py")
+    if os.path.isfile(sync):                       # copies the shell and writes the built-in server address(es) (server.json) into it
+        subprocess.run([sys.executable, sync], check=True)
+    elif os.path.isdir(src):
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(src, dst)
     if not os.path.isdir(dst):

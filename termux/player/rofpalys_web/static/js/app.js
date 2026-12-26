@@ -5,17 +5,18 @@
   'use strict';
   const RW = window.RW, h = RW.h, ui = RW.ui, lib = RW.lib, P = RW.profile, PL = RW.player;
   const root = document.getElementById('app');
-  const THEME_RGB = { modern: '31 182 122', classic: '169 111 58', cyberpunk: '255 43 214' };
+  const THEME_RGB = { aurora: '138 164 255', modern: '31 182 122', classic: '169 111 58', cyberpunk: '255 43 214' };
+  const THEMES = ['aurora', 'modern', 'classic', 'cyberpunk'];
 
   /* ---------------------------------------------------------------- look: theme, accent, motion, cover colour */
-  /** 'cover' (colour of the album art) or 'theme'. Not chosen yet: Modern follows the cover, Classic and Cyberpunk keep their own colour. */
+  /** 'cover' (colour of the album art) or 'theme'. Not chosen yet: Aurora and Modern follow the cover, Classic and Cyberpunk keep their own colour. */
   RW.accentMode = function () {
-    const ac = P.setting('accent'), th = P.setting('theme') || 'modern';
-    return ac === 'cover' || ac === 'theme' ? ac : (th === 'modern' ? 'cover' : 'theme');
+    const ac = P.setting('accent'), th = P.setting('theme') || 'aurora';
+    return ac === 'cover' || ac === 'theme' ? ac : (th === 'aurora' || th === 'modern' ? 'cover' : 'theme');
   };
   RW.applyLook = function () {
-    const th = P.setting('theme') || 'modern', de = document.documentElement;
-    de.dataset.theme = ['modern', 'classic', 'cyberpunk'].includes(th) ? th : 'modern';
+    const th = P.setting('theme') || 'aurora', de = document.documentElement;
+    de.dataset.theme = THEMES.includes(th) ? th : 'aurora';
     de.dataset.accent = RW.accentMode();
     de.classList.toggle('nomotion', RW.reduceMotion());
     const meta = document.querySelector('meta[name=theme-color]');
@@ -25,7 +26,7 @@
   let ambLayer = 0, curAmb = null;
   function paintAmbient() {
     const stage = document.querySelector('.ambient'); if (!stage) return;
-    const rgb = curAmb || THEME_RGB[document.documentElement.dataset.theme] || THEME_RGB.modern;
+    const rgb = curAmb || THEME_RGB[document.documentElement.dataset.theme] || THEME_RGB.aurora;
     const layers = stage.children; ambLayer = 1 - ambLayer;
     const on = layers[ambLayer], off = layers[1 - ambLayer];
     on.style.setProperty('--amb', rgb.replace(/ /g, ', ')); on.classList.add('on'); off.classList.remove('on');
@@ -39,7 +40,7 @@
     nowRgb = s ? c.r + ' ' + c.g + ' ' + c.b : null;                       // the raw colour tints the backgrounds ...
     document.documentElement.style.setProperty('--cover-rgb', s && c.acc ? c.acc.join(' ') : THEME_RGB[document.documentElement.dataset.theme]);   // ... a bright version is the accent
     if (!pageAmbient) { curAmb = nowRgb; paintAmbient(); }
-    const mini = document.querySelector('.mini'); if (mini) mini.style.setProperty('--amb', (nowRgb || THEME_RGB.modern).replace(/ /g, ', '));
+    const mini = document.querySelector('.mini'); if (mini) mini.style.setProperty('--amb', (nowRgb || THEME_RGB.aurora).replace(/ /g, ', '));
   }
   let pageAmbient = false;
 
@@ -83,7 +84,7 @@
   const els = {};
   function mountShell() {
     RW.clear(root);
-    const shell = h('div', { class: 'shell' + (RW.lsGet('side_min', false) ? ' side-min' : '') + (RW.lsGet('right', false) ? ' with-right' : '') });
+    const shell = h('div', { class: 'shell' + (RW.lsGet('side_min', false) && document.documentElement.dataset.theme !== 'aurora' ? ' side-min' : '') + (RW.lsGet('right', false) ? ' with-right' : '') });
     els.shell = shell;
 
     /* sidebar */
@@ -122,7 +123,7 @@
     const bar = buildBar();
     /* phones: mini player + tabs */
     const mini = buildMini();
-    const tabs = h('nav.tabs', { 'aria-label': 'Main' }, [['home', '#/home', 'home', 'nav.home'], ['search', '#/search', 'search', 'nav.search'], ['library', '#/library/artists', 'library', 'nav.my_library'], ['soon', '#/soon/premium', 'star', 'nav.premium'], ['playlists', '#/library/playlists', 'playlist', 'nav.playlist']].map(([r, href, ic, k]) => {
+    const tabs = h('nav.tabs', { 'aria-label': 'Main' }, [['home', '#/home', 'home', 'nav.home'], ['search', '#/search', 'search', 'nav.search'], ['library', '#/library/artists', 'library', 'nav.my_library'], ['playlists', '#/library/playlists', 'playlist', 'nav.playlist']].map(([r, href, ic, k]) => {
       const a = h('a', { class: 'tab', href, data: { r } }); a.innerHTML = RW.icon(ic, 24) + '<span></span>'; a.lastChild.textContent = RW.t(k);
       return a;
     }));
@@ -274,7 +275,7 @@
 
   function markNav() {
     const seg = location.hash.slice(2).split('/'), r = seg[0] || 'home', href = location.hash;
-    const tabKey = (r === 'library' && seg[1] === 'playlists') || r === 'playlist' || r === 'liked' ? 'playlists' : ['library', 'artist', 'album', 'songs', 'recent', 'genre', 'mix'].includes(r) ? 'library' : r === 'soon' && seg[1] === 'premium' ? 'soon' : r;
+    const tabKey = (r === 'library' && seg[1] === 'playlists') || r === 'playlist' || r === 'liked' ? 'playlists' : ['library', 'artist', 'album', 'songs', 'recent', 'genre', 'mix'].includes(r) ? 'library' : r;
     document.querySelectorAll('.nav-i').forEach(a => a.classList.toggle('on', a.dataset.r === r));
     document.querySelectorAll('.tab').forEach(a => a.classList.toggle('on', a.dataset.r === tabKey));
     document.querySelectorAll('.lib-item').forEach(a => a.classList.toggle('on', a.dataset.href === href));
@@ -293,7 +294,7 @@
   const appOffer = () => !!(RW.state.session && RW.state.session.apk && RW.acct && !(RW.appenv && RW.appenv.inApp));
   function userMenu(anchor) {
     const langs = Object.entries(RW.i18n.langs).map(([c, n]) => ({ label: n, check: c === RW.i18n.lang, on: async () => { P.set('lang', c); await RW.setLang(c); } }));
-    const themes = [['modern', 'Modern'], ['classic', 'Classic'], ['cyberpunk', 'Cyberpunk']].map(([c, n]) => ({ label: n, check: (P.setting('theme') || 'modern') === c, on: () => { P.set('theme', c); RW.applyLook(); } }));
+    const themes = [['aurora', 'Aurora'], ['modern', 'Modern'], ['classic', 'Classic'], ['cyberpunk', 'Cyberpunk']].map(([c, n]) => ({ label: n, check: (P.setting('theme') || 'aurora') === c, on: () => { P.set('theme', c); RW.applyLook(); } }));
     ui.menu([
       { label: RW.t('nav.settings'), icon: 'settings', on: () => RW.go('#/settings') },
       { label: RW.t('drawer.stats'), icon: 'chart', on: () => RW.go('#/stats') },
@@ -394,6 +395,7 @@
     if (!location.hash || location.hash === '#') history.replaceState(null, '', '#/home');
     route(false);
     lib.watch();
+    lib.autoScan();
     updateListeners();
     RW.api.get('/api/info').then(i => { RW.state.info = i; }).catch(() => { });
     RW.emit('ready');
@@ -402,8 +404,8 @@
 
   async function boot() {
     RW.applyLook = RW.applyLook;
-    const th = RW.lsGet('s_theme', 'modern'); document.documentElement.dataset.theme = ['modern', 'classic', 'cyberpunk'].includes(th) ? th : 'modern';
-    { const a = RW.lsGet('s_accent', ''), t = RW.lsGet('s_theme', 'modern'); document.documentElement.dataset.accent = a === 'cover' || a === 'theme' ? a : (t === 'modern' ? 'cover' : 'theme'); }
+    const th = RW.lsGet('s_theme', 'aurora'); document.documentElement.dataset.theme = THEMES.includes(th) ? th : 'aurora';
+    { const a = RW.lsGet('s_accent', ''), t = RW.lsGet('s_theme', 'aurora'); document.documentElement.dataset.accent = a === 'cover' || a === 'theme' ? a : (t === 'aurora' || t === 'modern' ? 'cover' : 'theme'); }
     await RW.setLang(RW.lsGet('lang', '') || RW.detectLang());
     let s = null;
     try { s = await RW.api.get('/api/session'); } catch (e) { root.appendChild(h('div.login', h('i.blob.b1'), h('i.blob.b2'), RW.logo(84, 'hero'))); RW.srv.show({ reload: true }); return; }

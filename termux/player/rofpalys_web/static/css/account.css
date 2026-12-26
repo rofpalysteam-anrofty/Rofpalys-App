@@ -124,3 +124,13 @@ html[data-theme="cyberpunk"] .chip-k { border-radius: 0; }
 .app-cmd label { display: block; font-size: 12px; font-weight: 800; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin: 2px 0 6px; }
 .app-cmd .app-addr { height: auto; min-height: 42px; padding: 11px 14px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; font-size: 12.5px; }
 .app-srv label + .app-srv-row + label { margin-top: 12px; }
+
+/* ------------------------------------------------------------ "Forgot password?": code + new password */
+.rec .rec-code { text-align: center; font-size: 26px; font-weight: 800; letter-spacing: .5em; text-indent: .5em; font-variant-numeric: tabular-nums; }
+.rec .rec-more { display: flex; justify-content: flex-end; margin: 2px 0 4px; }
+.rec .rec-again { font-size: 13px; font-weight: 700; } .rec .rec-again:disabled { opacity: .55; cursor: default; text-decoration: none; }
+.rec form > p { margin: 0 0 8px; }
+.rec .err { min-height: 18px; margin-top: 6px; }
+
+/* sign-up: what the server keeps (the private register "User account") */
+.auth-keep { margin: 2px 2px 0; font-size: 12px; line-height: 1.5; color: var(--dim); }

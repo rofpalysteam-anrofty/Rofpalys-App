@@ -98,6 +98,7 @@ class Chat:
         self.path = path or FILE
         self.lock = threading.RLock()
         self.rate = {}
+        self.bad = {}                                        # account id -> times of wrong ID codes typed (see friend_by_code)
         self.timer = None
         self.db = {"v": 1, "threads": {}, "friends": {}, "invites": {}, "keys": {}}
         self._load()
@@ -235,21 +236,28 @@ class Chat:
                 inv.append(row)
             return {"ok": True, "me": me, "friends": friends, "convs": convs, "invites": inv, "unread": unread, "groups": [c for c in convs if c["type"] == "group"]}
 
-    def members(self, me, q, online):
-        q = str(q or "").strip().lower()[:30]
+    def friend_by_code(self, me, code):
+        """Add a contact by the ID code (9 digits) of the other person. -> (True, {"rel", "name"}) | (False, "nocode" | "slow" | "gone" | "full" | "busy").
+        Wrong codes are slowed down (a code cannot be guessed by trying numbers): 8 misses in 10 minutes and this account has to wait."""
+        now = time.time()
         with self.lock:
-            names = self._names()
-            mine = set(self._friends(me))
-            pend = {x["from"] for x in self._invites(me) if x["t"] == "friend"}
-            sent = {u for u, lst in self.db["invites"].items() for x in lst if x["t"] == "friend" and x["from"] == me}
-            rows = []
-            for uid, nm in names.items():
-                if uid == me or (q and q not in nm.lower()):
-                    continue
-                rel = "friend" if (uid in mine and self._are_friends(me, uid)) else "sent" if uid in sent else "asked" if uid in pend else "none"
-                rows.append({"uid": uid, "name": nm, "online": uid in online, "rel": rel})
-            rows.sort(key=lambda r: (not r["online"], r["name"].lower()))
-            return {"ok": True, "members": rows[:100], "total": len(names) - (1 if me in names else 0)}
+            miss = [t for t in self.bad.get(me, []) if now - t < 600]
+            self.bad[me] = miss
+            if len(miss) >= 8:
+                return False, "slow"
+        uid = self.acc.by_code(code)
+        if not uid or uid == me:
+            with self.lock:
+                self.bad.setdefault(me, []).append(now)
+                if len(self.bad) > 500:
+                    self.bad.clear()
+            return False, "nocode"
+        ok, res = self.friend_request(me, uid)
+        if ok and isinstance(res, dict):
+            res = dict(res, name=self._names().get(uid, "?"))
+            if res.get("accepted"):
+                res["rel"] = "friend"                        # they had asked you first: this is the "yes"
+        return ok, res
 
     def thread(self, me, tid, after, online):
         with self.lock:

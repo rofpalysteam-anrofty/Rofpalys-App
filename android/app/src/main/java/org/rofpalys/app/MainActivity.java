@@ -24,7 +24,9 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Rofpalys for Android: a WebView that shows Rofpalys Web of YOUR server (the phone that runs  rofpalys server 1 --tunnel).
@@ -44,6 +46,8 @@ public class MainActivity extends Activity {
     /** the address of the page that is shown now (kept from the UI thread; the JS bridge thread must not touch the WebView) */
     private volatile String pageUrl = "";
     volatile boolean playing = false;
+    private volatile boolean visible = false;
+    private boolean askedAgain = false;
     private long errAt = 0;
     private int errBurst = 0;
 
@@ -80,6 +84,13 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
+                if (isServer(u) && r.isForMainFrame() && "GET".equalsIgnoreCase(r.getMethod()) && isNgrok(r.getUrl()) && !r.getRequestHeaders().containsKey(NGROK_SKIP)) {
+                    // the free ngrok plan shows a warning page to browsers: this header (any value) skips it, so the person never sees it
+                    Map<String, String> h = new HashMap<>();
+                    h.put(NGROK_SKIP, "1");
+                    v.loadUrl(u, h);
+                    return true;
+                }
                 if (isShell(u) || isServer(u)) return false;
                 openOutside(r.getUrl());                // every other address opens in the browser, never inside the app
                 return true;
@@ -146,9 +157,18 @@ public class MainActivity extends Activity {
 
     void loadShell(String hash) { web.loadUrl(SHELL + hash); }
 
+    static final String NGROK_SKIP = "ngrok-skip-browser-warning";
+
+    /** an address of the ngrok service (only the server the person chose gets here: isServer() was checked before) */
+    static boolean isNgrok(Uri u) {
+        String h = u == null ? null : u.getHost();
+        return h != null && h.toLowerCase(Locale.ROOT).contains(".ngrok");
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
+        visible = true;
         web.onResume();
         web.resumeTimers();
     }
@@ -156,6 +176,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        visible = false;
         if (!playing) { web.onPause(); web.pauseTimers(); }     // keep playing in the background; stop the page when nothing plays (saves battery)
     }
 
@@ -227,6 +248,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean notificationsOn() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false;
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        return nm == null || nm.areNotificationsEnabled();
+    }
+
+    /** music starts and the permission is missing: ask once more, now that the person is in the middle of listening (Android may refuse to show the question again: Settings > Media controls) */
+    private void askNotifications() {
+        if (askedAgain || !visible || Build.VERSION.SDK_INT < 33) return;
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        askedAgain = true;
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+    }
+
     /* ---------------------------------------------------------------- the page talks to the app through  window.RofpalysApp */
 
     private class Bridge {
@@ -243,6 +278,7 @@ public class MainActivity extends Activity {
                     o.put("servers", new org.json.JSONArray());
                 }
                 o.put("lang", prefs.getString("lang", ""));
+                o.put("custom", prefs.getBoolean("custom", false));          // true: the person typed an address (it wins over the one built into the app)
                 o.put("version", versionName());
                 return o.toString();
             } catch (Exception e) {
@@ -270,6 +306,7 @@ public class MainActivity extends Activity {
                     }
                     e.putString("servers", keep.toString());
                 }
+                if (o.has("custom")) e.putBoolean("custom", o.optBoolean("custom", false));
                 String l = o.optString("lang", "");
                 if (l.matches("en|id|zh|de|ja|ru")) e.putString("lang", l);
                 e.apply();
@@ -306,6 +343,7 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject(json);
                 boolean p = o.optBoolean("playing", false);
                 playing = p;
+                if (p) runOnUiThread(new Runnable() { @Override public void run() { askNotifications(); } });   // no notification permission = no media card in the quick panel / "Output media"
                 Bitmap art = null;
                 String a = o.optString("art", "");
                 if (!a.isEmpty() && a.length() < 250000) {
@@ -317,6 +355,26 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
                 // bad json / picture
             }
+        }
+
+        /** may Rofpalys show its media notification (the lock screen / quick panel / "Output media" card needs it)? */
+        @JavascriptInterface
+        public boolean notifyAllowed() { return notificationsOn(); }
+
+        /** opens the notification settings of Rofpalys (Android asks only twice; after that only this page of the settings can turn it on) */
+        @JavascriptInterface
+        public void openNotifySettings() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        startActivity(i);
+                    } catch (RuntimeException e) {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

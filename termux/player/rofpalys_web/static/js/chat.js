@@ -1,4 +1,4 @@
-/* Rofpalys Web - Rofpalys Chat (members, friends, invitations, direct messages, groups with a shared playlist) and the profile drawer
+/* Rofpalys Web - Rofpalys Chat (ID code, friends, invitations, direct messages, groups with a shared playlist) and the profile drawer
    Copyright (C) 2026 rofpalys-nagiryu - GPL-3.0-or-later
    Chat only exists for ACCOUNTS (always on since 5.18). The server is /api/chat/*  (server/rofpalys_web_chat.py). Texts are always put in with textContent. */
 (function () {
@@ -28,7 +28,7 @@
   }
   const shown = v => (typeof v === 'string' ? v : T(v.err === 'changed' ? 'chat.msg_changed' : v.err === 'before' ? 'chat.msg_before' : 'chat.msg_fail'));
   const lockedNote = () => '🔒 ' + T('chat.locked_msg');
-  const errText = ex => { const c = ex && ex.data && ex.data.error; return c === 'bad' ? T('chat.err_generic') : c === 'slow' ? T('chat.err_slow') : c === 'full' ? T('chat.err_full') : c === 'not_friends' ? T('chat.err_friends') : T('chat.err_generic'); };
+  const errText = ex => { const c = ex && ex.data && ex.data.error; return c === 'bad' ? T('chat.err_generic') : c === 'slow' ? T('chat.err_slow') : c === 'full' ? T('chat.err_full') : c === 'not_friends' ? T('chat.err_friends') : c === 'nocode' ? T('chat.err_nocode') : T('chat.err_generic'); };
 
   /* ================================================================ state + badge */
   const chat = RW.chat = { data: null, enabled, unread: 0, invites: 0 };
@@ -71,28 +71,46 @@
   const needAccount = el => { el.appendChild(h('div.v-chat', emptyBox('chat', T('chat.need_acc_t'), T('chat.need_acc_d'), { label: T('menu.logout'), on: () => RW.logout() }))); };
 
   /* ================================================================ add contact / create group popups */
-  function membersPicker(onDone) {
-    const list = h('div.ch-list'), q = h('input', { class: 'input', type: 'search', placeholder: T('chat.search_members'), 'aria-label': T('chat.members') });
-    let t = null;
-    const paint = async () => {
-      let r; try { r = await api.get('members?q=' + encodeURIComponent(q.value.trim())); } catch (e) { return; }
-      RW.clear(list);
-      if (!r.members.length) { list.appendChild(h('p.ch-note', { text: T('chat.no_members') })); return; }
-      r.members.forEach(m => list.appendChild(memberRow(m, paint)));
+  /** The ID code: 9 digits, one per account. A friend types it to add you - nobody can look through a list of members. */
+  const grp = c => String(c || '').replace(/^(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+  function codeCard() {
+    const acc = sInfo().account || {};
+    const num = h('b.ch-code', { text: grp(acc.code) || '---' });
+    const copy = h('button', { type: 'button', class: 'btn pill ch-btn', on: { click: async () => {
+      try { await navigator.clipboard.writeText(String(acc.code || '')); ui.toast(T('chat.id_copied'), 'check'); } catch (e) { const t = h('textarea', { value: String(acc.code || '') }); document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ui.toast(T('chat.id_copied'), 'check'); } catch (e2) { /* the number is on the screen */ } t.remove(); }
+    } } }, h('span', { html: RW.icon('copy', 15) }), h('span', { text: ' ' + T('chat.id_copy') }));
+    const renew = h('button', { type: 'button', class: 'btn pill ch-btn', text: T('chat.id_new'), on: { click: async () => {
+      if (!await ui.confirm(T('chat.id_new'), T('chat.id_new_q'), { ok: T('chat.id_new') })) return;
+      try { const r = await RW.api.post('/api/account/newcode', {}); if (r.ok) { acc.code = r.code; num.textContent = grp(r.code); ui.toast(T('chat.id_new_done'), 'check'); } } catch (e) { ui.toast(errText(e), 'info'); }
+    } } });
+    return h('div.ch-idcard', h('span.ch-id-l', { text: T('chat.id_title') }), num, h('p.ch-note', { text: T('chat.id_d') }), h('div.ch-id-act', copy, renew));
+  }
+  function addForm(done) {
+    const inp = h('input', { class: 'input ch-codein', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 11, placeholder: T('chat.add_code_ph'), 'aria-label': T('chat.add_by_code') });
+    const msg = h('p.ch-note.ch-msg', { 'aria-live': 'polite' });
+    const go = h('button', { type: 'button', class: 'btn pill primary', text: T('chat.add_go') });
+    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 '); msg.textContent = ''; });
+    const send = async () => {
+      const code = inp.value.replace(/\D/g, '');
+      if (code.length !== 9) { msg.textContent = T('chat.err_nocode'); return; }
+      go.disabled = true;
+      try {
+        const r = await api.post('addcode', { code });
+        ui.toast(T(r.rel === 'friend' ? 'chat.add_friend' : 'chat.add_sent', { name: r.name }), 'check');
+        inp.value = ''; msg.textContent = '';
+        chat.refresh(true);
+        if (done) done(r);
+      } catch (e) { msg.textContent = errText(e); }
+      go.disabled = false;
     };
-    q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(paint, 250); });
-    const m = ui.modal({ title: T('chat.pop_add'), cls: 'ch-modal', body: h('div', q, list), actions: [{ label: T('common.close'), primary: true, on: () => { if (onDone) onDone(); } }] });
-    paint();
+    go.addEventListener('click', send);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+    return h('div.ch-add', h('label.ch-lab', { text: T('chat.add_by_code') }), h('div.ch-add-row', inp, go), msg);
+  }
+  function membersPicker(onDone) {
+    const m = ui.modal({ title: T('chat.pop_add'), cls: 'ch-modal', body: h('div', addForm(() => m.close()), codeCard()), actions: [{ label: T('common.close'), primary: true, on: () => { if (onDone) onDone(); } }] });
     return m;
   }
-  function relButton(m, again) {
-    const go = async (path, body, msg) => { try { const r = await api.post(path, body); if (msg) ui.toast(T(r.accepted || r.rel === 'friend' ? 'chat.friend_added' : msg), 'check'); } catch (e) { ui.toast(errText(e), 'info'); } chat.refresh(true); if (again) again(); };
-    if (m.rel === 'friend') return h('button', { type: 'button', class: 'btn pill ch-btn', text: T('chat.message'), on: { click: () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); RW.go('#/chat/t/' + (chat.data && (chat.data.friends.find(f => f.uid === m.uid) || {}).tid || '')); } } });
-    if (m.rel === 'sent') return h('span.ch-state', { text: T('chat.requested') });
-    if (m.rel === 'asked') return h('button', { type: 'button', class: 'btn pill primary ch-btn', text: T('chat.accept'), on: { click: () => go('friend', { uid: m.uid }, 'chat.friend_added') } });
-    return h('button', { type: 'button', class: 'btn pill primary ch-btn', text: T('chat.add'), on: { click: () => go('friend', { uid: m.uid }, 'chat.sent') } });
-  }
-  function memberRow(m, again) { return row(h('div.ch-lead', avatar(m.name, m.uid), dot(m.online)), m.name, m.online ? T('chat.online') : '', relButton(m, again)); }
 
   function groupDialog(onDone) {
     const name = h('input', { class: 'input', type: 'text', maxlength: 30, placeholder: T('chat.group_name'), 'aria-label': T('chat.group_name') });
@@ -133,7 +151,7 @@
       rows.append(
         row(h('span.ch-ic', { html: RW.icon('playlist', 20) }), T('chat.group_playlist'), d.groups.length ? T('chat.n_groups', { n: d.groups.length }) : '', chev(), () => RW.go('#/chat/playlists')),
         row(h('span.ch-ic', { html: RW.icon('users', 20) }), T('chat.friends'), d.friends.length ? String(d.friends.length) : '', chev(), () => RW.go('#/chat/friends')),
-        row(h('span.ch-ic', { html: RW.icon('globe', 20) }), T('chat.members'), '', chev(), () => RW.go('#/chat/members')),
+        row(h('span.ch-ic', { html: RW.icon('userplus', 20) }), T('chat.pop_add'), grp((sInfo().account || {}).code), chev(), () => RW.go('#/chat/members')),
         row(h('span.ch-ic', { html: RW.icon('mail', 20) }), T('chat.invitations'), '', d.invites.length ? h('span.ch-count', { text: String(d.invites.length) }) : chev(), () => RW.go('#/chat/invites')));
       void gp;
       const f = RW.norm(q.value);
@@ -157,20 +175,7 @@
 
   /* ================================================================ members / friends / invitations / group playlists */
   function membersPage(el, args, ctx) {
-    const q = h('input', { class: 'input ch-search', type: 'search', placeholder: T('chat.search_members'), 'aria-label': T('chat.members') }), list = h('div.ch-list');
-    let t = null;
-    const paint = async () => {
-      let r; try { r = await api.get('members?q=' + encodeURIComponent(q.value.trim())); } catch (e) { return; }
-      if (ctx.destroyed) return;
-      RW.clear(list);
-      if (!r.members.length) { list.appendChild(emptyBox('users', T('chat.no_members'), T('chat.no_members_d'))); return; }
-      r.members.forEach(m => list.appendChild(memberRow(m, paint)));
-    };
-    q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(paint, 250); });
-    el.appendChild(h('div.v-chat', pageHead(T('chat.members'), '#/chat'), q, list));
-    paint();
-    const timer = setInterval(() => { if (!document.hidden && !ctx.destroyed) paint(); }, 10000);
-    ctx.cleanup(() => clearInterval(timer));
+    el.appendChild(h('div.v-chat', pageHead(T('chat.pop_add'), '#/chat'), addForm(r => { if (r && r.rel === 'friend') RW.go('#/chat/friends'); }), codeCard()));
     chat.refresh(true);
   }
   function friendsPage(el, args, ctx) {
@@ -178,7 +183,7 @@
     const paint = () => {
       const d = chat.data; if (!d) return;
       RW.clear(list);
-      if (!d.friends.length) { list.appendChild(emptyBox('users', T('chat.no_friends'), T('chat.no_friends_d'), { label: T('chat.members'), on: () => RW.go('#/chat/members') })); return; }
+      if (!d.friends.length) { list.appendChild(emptyBox('users', T('chat.no_friends'), T('chat.no_friends_d'), { label: T('chat.pop_add'), on: () => RW.go('#/chat/members') })); return; }
       d.friends.forEach(f => list.appendChild(row(h('div.ch-lead', avatar(f.name, f.uid), dot(f.online)), f.name, f.online ? T('chat.online') : '',
         h('div.ch-acts', h('button', { type: 'button', class: 'btn pill ch-btn', text: T('chat.message'), on: { click: () => RW.go('#/chat/t/' + f.tid) } }),
           RW.btn('more-v', { cls: 'ch-more', label: T('chat.remove'), size: 18, on: { click: e => ui.menu([{ label: T('chat.remove'), icon: 'trash', danger: true, on: async () => { if (await ui.confirm(T('chat.remove_q', { name: f.name }))) { try { await api.post('unfriend', { uid: f.uid }); } catch (x) { /* */ } chat.refresh(true); } } }], { anchor: e.currentTarget, right: true }) } })))));
@@ -443,8 +448,7 @@
       const who = h('button', { type: 'button', class: 'dr-who', on: { click: go(() => RW.go('#/settings')) } }, avatar(name, acc ? acc.id : name, 'big'),
         h('div', h('b', { text: name }), h('span', { text: acc ? acc.shown : '' }), h('em', { text: T('drawer.profile') })));
       const circles = h('div.dr-circles',
-        h('button', { type: 'button', class: 'dr-circle', on: { click: go(() => RW.go('#/listeners')) } }, h('span', { html: RW.icon('activity', 24) }), h('b', { text: T('drawer.activities') })),
-        h('button', { type: 'button', class: 'dr-circle prem', on: { click: go(() => RW.go('#/soon/premium')) } }, h('span', { html: RW.icon('star', 24) }), h('b', { text: T('drawer.premium') })));
+        h('button', { type: 'button', class: 'dr-circle', on: { click: go(() => RW.go('#/listeners')) } }, h('span', { html: RW.icon('activity', 24) }), h('b', { text: T('drawer.activities') })));
       const card = enabled() ? h('button', { type: 'button', class: 'dr-chat', on: { click: go(() => RW.go('#/chat')) } }, h('span.dr-chat-ic', { html: RW.icon('chat', 26) }), h('div', h('b', { text: T('chat.title') }), h('span', { text: T('chat.sub') })), h('span.cbadge', { hidden: true })) : null;
       box.append(h('div.dr-top', who, RW.btn('close', { cls: 'dr-x', label: T('common.close'), size: 20, on: { click: close } })), circles, card,
         h('div.dr-list',
@@ -453,6 +457,7 @@
           item('clock', T('drawer.recent'), () => RW.go('#/recent')),
           item('mixer', T('studio.title'), () => RW.go('#/studio')),
           ...(sInfo().apk && !(RW.appenv && RW.appenv.inApp) ? [item('phone', T('app.nav'), () => RW.go('#/app'))] : []),
+          item('download', T('upd.title'), () => RW.go('#/settings/about')),
           item('info', T('drawer.about'), () => about()),
           item('settings', T('drawer.settings'), () => RW.go('#/settings'))),
         h('button', { type: 'button', class: 'dr-out', on: { click: go(() => RW.logout()) } }, h('span', { html: RW.icon('logout', 20) }), h('b', { text: T('menu.logout') })));

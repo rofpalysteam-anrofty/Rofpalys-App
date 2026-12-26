@@ -3,7 +3,8 @@
 # Copyright (C) 2026 rofpalys-nagiryu
 # License: GPL-3.0-or-later  (see: rofpalys --license)
 """web.json (in the Rofpalys config folder, readable by you only) keeps what must survive a restart: the port, the secret that signs the
-login cookies, the extra web names that may be used (a tunnel), the fixed public link and the switches. (There is no access code any more: people get in with an account.) Everything else is decided by the command line of this run (rofpalys web --help)."""
+login cookies, the extra web names that may be used (a tunnel), the fixed public link (SERVER address, for the apps), the optional separate
+web link (WEB address, for browsers) and the switches. (There is no access code any more: people get in with an account.) Everything else is decided by the command line of this run (rofpalys web --help)."""
 import json
 import os
 import re
@@ -24,12 +25,12 @@ WEB_DIR = os.path.join(CONFIG_DIR, "web")                    # profiles live her
 CACHE_WEB = os.path.join(CACHE_DIR, "web")                   # covers, converted songs, tag index
 CFG_FILE = os.path.join(CONFIG_DIR, "web.json")
 DEFAULTS = {"port": DEFAULT_PORT, "lan": False, "allow_hosts": [], "allow_download": False, "max_streams": 24, "max_converts": 2,
-            "convert_cache_mb": 600, "session_days": 30, "signup": "open", "max_accounts": 100, "country_code": "62", "acc_secret": "", "github": "", "link": {"mode": "quick", "url": "", "token": ""}}
+            "convert_cache_mb": 600, "session_days": 30, "signup": "open", "max_accounts": 100, "country_code": "62", "acc_secret": "", "github": "", "link": {"mode": "quick", "url": "", "token": ""}, "weblink": {"mode": "", "url": "", "token": ""}}
 
 
 def load():
     d = dict(DEFAULTS)
-    d["link"], d["allow_hosts"] = dict(DEFAULTS["link"]), []
+    d["link"], d["weblink"], d["allow_hosts"] = dict(DEFAULTS["link"]), dict(DEFAULTS["weblink"]), []
     try:
         with open(CFG_FILE, "r", encoding="utf-8") as f:
             raw = json.load(f)
@@ -55,6 +56,12 @@ def load():
                 tok = str(lk.get("token") or "")[:600]
                 if (not url or re.fullmatch(r"https://[A-Za-z0-9.\-]{3,190}", url)) and re.fullmatch(r"[A-Za-z0-9_\-=.]{0,600}", tok):
                     d["link"] = {"mode": lk["mode"], "url": url.lower(), "token": tok}
+            wl = raw.get("weblink")                          # the address of the WEB page (browsers); "link" is the SERVER address (the apps) - see  rofpalys server N link web
+            if isinstance(wl, dict) and wl.get("mode") in ("ngrok", "cloudflare", "own"):
+                url = str(wl.get("url") or "")[:200]
+                tok = str(wl.get("token") or "")[:600]
+                if re.fullmatch(r"https://[A-Za-z0-9.\-]{3,190}", url) and re.fullmatch(r"[A-Za-z0-9_\-=.]{0,600}", tok):
+                    d["weblink"] = {"mode": wl["mode"], "url": url.lower(), "token": tok}
             if isinstance(raw.get("github"), str) and re.fullmatch(r"[A-Za-z0-9._/\-]{0,140}", raw["github"]):
                 d["github"] = raw["github"]
             for k, lo, hi in (("max_streams", 1, 200), ("max_converts", 1, 8), ("convert_cache_mb", 50, 20000), ("session_days", 1, 365), ("max_accounts", 1, 5000)):

@@ -14,6 +14,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
@@ -127,6 +128,14 @@ public class PlaybackService extends Service {
                 ui.post(new Runnable() { @Override public void run() { if (session != null) show(); } });
             }
         });
+        // a real media player for Android: the system lists the session in the lock screen, the quick panel and the "Output media" switcher (Samsung, Pixel, Xiaomi ...)
+        try {
+            session.setPlaybackToLocal(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+        } catch (RuntimeException ignored) {
+            // the default (local music) is the same
+        }
+        Intent openApp = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        session.setSessionActivity(PendingIntent.getActivity(this, 0, openApp, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0)));   // a tap on the card opens Rofpalys
         session.setActive(true);
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Rofpalys:playback");
@@ -237,14 +246,16 @@ public class PlaybackService extends Service {
 
     private void show() {
         long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
-                | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
+                | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP;
         // position + speed + the time it was true: Android moves the progress bar by itself while it plays
         session.setPlaybackState(new PlaybackState.Builder().setActions(actions)
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, durMs > 0 ? posMs : PlaybackState.PLAYBACK_POSITION_UNKNOWN,
                         playing ? 1f : 0f, SystemClock.elapsedRealtime()).build());
         Bitmap cover = art();
         MediaMetadata.Builder md = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Rofpalys");
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Rofpalys").putString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST, artist)
+                .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, songId.isEmpty() ? "rofpalys" : songId)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title).putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, artist);
         if (durMs > 0) md.putLong(MediaMetadata.METADATA_KEY_DURATION, durMs);
         if (cover != null) { md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover); md.putBitmap(MediaMetadata.METADATA_KEY_ART, cover); }
         session.setMetadata(md.build());

@@ -9,6 +9,7 @@
   const T = (k, v) => RW.t(k, v);
 
   const THEMES = [
+    { id: 'aurora', name: 'Aurora', bg: '#0b0d22', panel: '#232744', acc: '#8aa4ff', txt: '#f4f6ff', dim: '#a5adc6' },
     { id: 'modern', name: 'Modern', bg: '#0a0b0d', panel: '#1b1f25', acc: '#1fb67a', txt: '#f1f4f8', dim: '#8e99aa' },
     { id: 'classic', name: 'Classic', bg: '#0b0705', panel: '#261811', acc: '#a96f3a', txt: '#ead9bd', dim: '#8a7660' },
     { id: 'cyberpunk', name: 'Cyberpunk', bg: '#07040f', panel: '#1b1033', acc: '#ff2bd6', txt: '#e8f6ff', dim: '#9a88dc' },
@@ -34,6 +35,16 @@
   }
   function row(title, desc, control, cls) {
     return h('div', { class: 'set-row' + (cls ? ' ' + cls : '') }, h('div.set-l', h('b', { text: title }), desc ? h('span', { text: desc }) : null), control ? h('div.set-r', control) : null);
+  }
+  /** Android app only: may Rofpalys show its media card (lock screen, quick panel, "Output media")? That needs the notification permission. */
+  function mediaControlsRow() {
+    const A = window.RofpalysApp;
+    if (!(RW.appenv && RW.appenv.inApp) || !A || typeof A.notifyAllowed !== 'function') return null;
+    let on = false;
+    try { on = !!A.notifyAllowed(); } catch (e) { return null; }
+    const status = h('span', { class: 'set-state' + (on ? ' on' : ''), text: T(on ? 'settings.notif_on' : 'settings.notif_off') });
+    const open = typeof A.openNotifySettings === 'function' && !on ? h('button', { type: 'button', class: 'btn pill', text: T('settings.notif_open'), on: { click: () => { try { A.openNotifySettings(); } catch (e) { /* old app */ } } } }) : null;
+    return row(T('settings.notif'), T('settings.notif_d'), h('div.set-inline', status, open));
   }
   function card(...kids) { return h('div.set-card', kids.filter(Boolean)); }
   function section(id, icon, title, ...kids) {
@@ -126,7 +137,7 @@
 
   /* ================================================================ small drawn previews */
   function themePreview(t) {
-    const b = h('button', { type: 'button', class: 'set-theme' + ((P.setting('theme') || 'modern') === t.id ? ' on' : ''), role: 'radio', 'aria-checked': String((P.setting('theme') || 'modern') === t.id), 'aria-label': t.name, data: { t: t.id },
+    const b = h('button', { type: 'button', class: 'set-theme' + ((P.setting('theme') || 'aurora') === t.id ? ' on' : ''), role: 'radio', 'aria-checked': String((P.setting('theme') || 'aurora') === t.id), 'aria-label': t.name, data: { t: t.id },
       style: { '--pb': t.bg, '--pp': t.panel, '--pa': t.acc, '--pt': t.txt, '--pd': t.dim } },
     h('div.stp', h('i.stp-side'), h('div.stp-main', h('i.stp-hero'), h('i.stp-row'), h('i.stp-row.s'), h('i.stp-row'), h('i.stp-play'))),
     h('div.set-theme-n', h('b', { text: t.name }), h('span', { html: RW.icon('check', 16) })));
@@ -164,7 +175,9 @@
       card(row(T('settings.language'), T('settings.language_d'), langBtn),
         h('div.set-row.col', h('div.set-l', h('b', { text: T('settings.theme') }), h('span', { text: T('settings.theme_d') })), themes),
         row(T('settings.accent'), T('settings.accent_d'), accentSeg),
-        row(T('settings.motion'), T('settings.motion_d'), sw(P.setting('motion') !== false, v => { P.set('motion', v); RW.applyLook(); }, T('settings.motion')))));
+        row(T('settings.motion'), T('settings.motion_d'), sw(P.setting('motion') !== false, v => { P.set('motion', v); RW.applyLook(); }, T('settings.motion'))),
+        RW.setLite ? row(T('settings.lite'), T('settings.lite_d'), sw(RW.liteOn(), v => RW.setLite(v), T('settings.lite'))) : null,
+        mediaControlsRow()));
 
     /* ---- playback */
     const qDesc = h('p.set-hint');
@@ -209,9 +222,6 @@
         row(T('settings.https'), info().https ? T('settings.https_on') : T('settings.https_off'), h('span', { class: 'set-tag ' + (info().https ? 'ok' : 'warn'), text: info().https ? 'HTTPS' : 'HTTP' }))));
 
     /* ---- account + library + about */
-    const rescanBtn = h('button', { type: 'button', class: 'btn pill', on: { click: async () => {
-      try { await RW.api.post('/api/rescan'); ui.toast(T('settings.rescan_started'), 'refresh'); } catch (e) { ui.toast(T('settings.rescan_wait'), 'info'); }
-    } } }, h('span', { html: RW.icon('refresh', 18) }), h('span', { text: T('settings.rescan') }));
     const me = RW.state.user || {};
     const acctRows = RW.acct && RW.state.session && RW.state.session.accounts ? RW.acct.settingsCard(me, card, row, T)
       : [h('div.set-row', h('div.set-l.who', h('div.avatar.big', { text: (me.name || '?').slice(0, 1) }), h('div', h('b', { text: me.name || '' }), h('span', { text: T('settings.account_d') }))), h('div.set-r', h('button', { type: 'button', class: 'btn pill danger', on: { click: () => RW.logout() } }, h('span', { html: RW.icon('logout', 18) }), h('span', { text: T('menu.logout') }))))];
@@ -219,7 +229,7 @@
       ? row(T('app.nav'), T('app.sub'), h('button', { type: 'button', class: 'btn pill', on: { click: () => RW.go('#/app') } }, h('span', { html: RW.icon('download', 18) }), h('span', { text: T('app.download') }))) : null;
     add('account', 'user', 'settings.account',
       card(...acctRows, appRow,
-        row(T('settings.library'), T('settings.library_d', { n: RW.lib.songs.length }), rescanBtn)));
+        row(T('settings.library'), T('settings.library_d', { n: RW.lib.songs.length }))));
     const i = info();
     const facts = h('dl.set-facts');
     const fact = (k, v) => { if (v == null || v === '') return; facts.append(h('dt', { text: k }), h('dd', { text: String(v) })); };
@@ -227,7 +237,7 @@
     (i.servers || []).forEach(x => { if ((i.servers || []).length > 1) fact(T('servers.server_n', { n: x.role }), (x.self ? T('servers.this') + ' · ' : '') + (x.online ? T('servers.online') : T('servers.offline'))); });
     fact(T('settings.v_transcode'), i.stream ? (i.stream.convert ? (i.stream.format || '').toUpperCase() : T('settings.off')) : ''); fact(T('settings.v_listeners'), i.listeners);
     const kb = h('button', { type: 'button', class: 'btn pill', on: { click: () => RW.showShortcuts() } }, h('span', { html: RW.icon('keyboard', 18) }), h('span', { text: T('menu.shortcuts') }));
-    add('about', 'info', 'settings.about', card(h('div.set-row.col', facts), row(T('menu.shortcuts'), T('settings.shortcuts_d'), kb)));
+    add('about', 'info', 'settings.about', card(h('div.set-row.col', facts), RW.updateRow ? RW.updateRow(row) : null, row(T('menu.shortcuts'), T('settings.shortcuts_d'), kb)));
     page.appendChild(h('p.set-copy', { text: 'Rofpalys · rofpalys-nagiryu · GPL-3.0-or-later' }));
 
     secs.forEach(([id, k]) => nav.appendChild(h('button', { type: 'button', class: 'chip', data: { s: id }, text: T(k), on: { click: () => { const t = page.querySelector('#set-' + id); if (t) t.scrollIntoView({ behavior: RW.reduceMotion() ? 'auto' : 'smooth', block: 'start' }); } } })));

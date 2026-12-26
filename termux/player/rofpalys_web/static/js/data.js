@@ -65,6 +65,16 @@
     lib._t = setTimeout(tick, 3000);
   };
 
+  /** Every time the page / the app is opened (and when it comes back after more than 5 minutes away) the phone looks for new songs: in the background, silently (no message, no notification). */
+  lib.autoScan = function () {
+    if (lib._auto) return;
+    lib._auto = true;
+    let last = 0, away = 0;
+    const go = () => { if (Date.now() - last < 60000) return; last = Date.now(); RW.api.post('/api/rescan', { auto: true }).catch(() => { /* silent: there is nothing to tell */ }); };
+    go();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 300000) { away = 0; go(); } });
+  };
+
   /** search: every word must match; start of title/artist ranks first. -> {songs, artists, albums} */
   lib.search = function (q, limit) {
     const words = RW.norm(q).split(/\s+/).filter(Boolean);
@@ -96,7 +106,7 @@
   const P = RW.profile = {
     data: { favorites: [], playlists: [], recents: [], plays: {}, settings: {}, listen: { total: 0, days: {} } }, favSet: new Set(), loaded: false,
   };
-  const DEFAULT_SETTINGS = { lang: '', theme: 'modern', quality: 'orig', accent: 'auto', vis: 'bars', volume: 0.85, eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], eqon: false, crossfade: 0, share: true, motion: true, shuffle: false, repeat: 'off', lyrics_size: 'm', lyrics_tr: '', lyrics_tr_ok: false };
+  const DEFAULT_SETTINGS = { lang: '', theme: 'aurora', quality: 'orig', accent: 'auto', vis: 'bars', volume: 0.85, eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], eqon: false, crossfade: 0, share: true, motion: true, shuffle: false, repeat: 'off', lyrics_size: 'm', lyrics_tr: '', lyrics_tr_ok: false };
 
   P.load = async function () {
     const r = await RW.api.get('/api/profile');

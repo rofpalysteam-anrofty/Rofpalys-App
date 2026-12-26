@@ -36,7 +36,7 @@ import (
 //go:embed shell/*
 var shellFiles embed.FS
 
-// set by the build:  -ldflags "-X main.version=5.19.0"
+// set by the build:  -ldflags "-X main.version=5.20.0"
 var version = "dev"
 
 var langs = map[string]bool{"en": true, "id": true, "zh": true, "de": true, "ja": true, "ru": true}
@@ -45,6 +45,7 @@ type config struct {
 	Server  string   `json:"server"`
 	Servers []string `json:"servers"` // two phones = two servers: the app uses the one that answers
 	Lang    string   `json:"lang"`
+	Custom  bool     `json:"custom"` // true: the person typed an address (it wins over the one built into the app)
 }
 
 // cleanServers: every address normalised, no duplicates, at most 4.
@@ -207,7 +208,7 @@ func (l *local) handler() http.Handler {
 		case http.MethodGet:
 			c := loadConfig(l.dir)
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{"server": c.Server, "servers": c.Servers, "lang": c.Lang, "token": l.token, "version": version, "platform": "windows"})
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"server": c.Server, "servers": c.Servers, "lang": c.Lang, "custom": c.Custom, "token": l.token, "version": version, "platform": "windows"})
 		case http.MethodPost:
 			// only the shell page of this very launch may change the address: it knows the token, and other websites cannot send this header (no CORS)
 			if r.Header.Get("X-Rofpalys-Shell") != l.token || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
@@ -234,6 +235,7 @@ func (l *local) handler() http.Handler {
 			if langs[in.Lang] {
 				c.Lang = in.Lang
 			}
+			c.Custom = in.Custom
 			if err := saveConfig(l.dir, c); err != nil {
 				http.Error(w, "cannot save", http.StatusInternalServerError)
 				return
