@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rofpalys for Android - build Rofpalys.apk WITHOUT Gradle, with the plain Android SDK tools (works on a PC or on Termux).
 
-    python3 build_apk.py [--version 5.20.1] [--out FILE] [--android-jar PATH] [--keystore FILE] [--install]
+    python3 build_apk.py [--version 5.20.2] [--out FILE] [--android-jar PATH] [--keystore FILE] [--install]
 
 What it needs (the Android SDK "build-tools" + one platform, and a JDK 17+):
     aapt2  d8 (or dx)  zipalign (optional)  apksigner    javac  keytool        android.jar (platforms/android-34/android.jar or newer, >= 26)
@@ -101,7 +101,7 @@ def align_zip(src, dst):
 
 def main():
     ap = argparse.ArgumentParser(description="Build Rofpalys.apk")
-    ap.add_argument("--version", default="5.20.1")
+    ap.add_argument("--version", default="5.20.2")
     ap.add_argument("--out", default=os.path.expanduser("~/.config/rofpalys/web/apps/Rofpalys.apk"))
     ap.add_argument("--android-jar")
     ap.add_argument("--keystore", default=os.path.expanduser("~/.config/rofpalys/android/rofpalys-release.keystore"))
@@ -124,8 +124,12 @@ def main():
     shared = os.path.join(os.path.dirname(HERE), "shell")           # the first screen shared with the Windows app: ../shell  ->  app/src/main/assets/shell
     if os.path.isdir(shared):
         dst = os.path.join(MAIN, "assets", "shell")
-        shutil.rmtree(dst, ignore_errors=True)
-        shutil.copytree(shared, dst)
+        sync = os.path.join(os.path.dirname(HERE), "tools", "sync_shell.py")
+        if os.path.isfile(sync):                                    # copies the shell AND writes the built-in server address(es) (server.json / ROFPALYS_SERVERS) into it
+            subprocess.run([sys.executable, sync], check=True)
+        else:
+            shutil.rmtree(dst, ignore_errors=True)
+            shutil.copytree(shared, dst)
     work = tempfile.mkdtemp(prefix="rofpalys-apk-")
     try:
         # 1. manifest with the package name (Gradle takes it from `namespace`, so the source manifest has none)

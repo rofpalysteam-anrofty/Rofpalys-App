@@ -4,6 +4,16 @@ All notable changes of the Rofpalys apps and of the Rofpalys that ships with the
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH` and the number in [`VERSION`](VERSION) is the number of the Release.
 Each Release on GitHub shows the section of its own version below (the workflow fills it in from this file).
 
+## [5.20.2] - 2026-12-27 - The server address is really inside the Android app
+
+### Fixed
+- **The APK of 5.20.1 did not contain the built-in server address:** the Gradle step that copies the first screen overwrote the file with the server address by an empty placeholder. The Windows app of 5.20.1 was right. Now the copy keeps the written file, `android/build_apk.py` writes it too, and **the workflow stops the build when the address inside the APK is not the one from `server.json`**.
+
+### Notes
+- Use 5.20.2: its APK and Windows app both open the server of `server.json` by themselves. The 5.20.1 APK still works and asks for an address on its first screen.
+- Nothing else changed in the servers or in the web page except the number (and the page cache).
+- Remember: a new APK is signed with a throw-away key until a signing key is added (docs/SETUP.md) - remove the old app first, then install the new one.
+
 ## [5.20.1] - 2026-12-27 - The fixed server address is built into the apps
 
 ### Added
@@ -15,6 +25,7 @@ Each Release on GitHub shows the section of its own version below (the workflow 
 - The apps and servers report 5.20.1; the page cache is renewed. Nothing else in the servers or the web page changed.
 
 ### Notes
+- **Known problem:** the Android APK of 5.20.1 does NOT contain the address (fixed in 5.20.2); the Windows app of 5.20.1 does.
 - Release 5.20.0 is locked by GitHub (immutable releases), so its APK cannot get the address afterwards - that is why the number is 5.20.1. The 5.20.0 APK still works and asks for an address on its first screen; Settings > About tells it that a newer app exists.
 - A new APK is signed with a throw-away key until a signing key is added (docs/SETUP.md): remove the old app first, then install the new one. The accounts are on the server and stay.
 - Not yet tried on a real phone, a real Windows PC or the real ngrok addresses (tested with a stand-in for ngrok and the two domain names as `Host` names).

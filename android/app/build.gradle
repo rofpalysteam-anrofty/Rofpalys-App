@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-def rofVersion = (project.findProperty('rofVersion') ?: '5.20.1').toString()
+def rofVersion = (project.findProperty('rofVersion') ?: '5.20.2').toString()
 def rofCode = (rofVersion.split('\\.').collect { it.toInteger() }).with { it[0] * 10000 + it[1] * 100 + it[2] }
 
 android {
@@ -48,8 +48,15 @@ android {
 }
 
 // The first screen (type the server address, "server not connected") is shared with the Windows app: it lives in ../../shell and is copied into the assets before every build.
+// defaults.js (the server address built into the app) is written by tools/sync_shell.py from server.json - this copy must never overwrite it with the empty placeholder.
 tasks.register('syncShell', Copy) {
-    from file("${rootDir}/../shell")
+    from(file("${rootDir}/../shell")) { exclude 'defaults.js' }
     into file("${projectDir}/src/main/assets/shell")
+    doLast {
+        def d = file("${projectDir}/src/main/assets/shell/defaults.js")
+        if (!d.exists()) {                      // nobody ran tools/sync_shell.py: the placeholder, the app asks for an address on its first screen
+            d.text = file("${rootDir}/../shell/defaults.js").text
+        }
+    }
 }
 tasks.named('preBuild') { dependsOn 'syncShell' }

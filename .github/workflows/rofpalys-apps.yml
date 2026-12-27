@@ -37,7 +37,7 @@ jobs:
       - id: v
         run: |
           v="$(tr -d ' \r\n' < VERSION)"
-          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.1"; exit 1; }
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.2"; exit 1; }
           echo "v=$v" >> "$GITHUB_OUTPUT"
 
   apk:
@@ -100,6 +100,17 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/release/*.apk dist/Rofpalys.apk
           ls -l dist
+
+      # The built-in server address (server.json) must really be inside the APK: the file in the APK has to be the one tools/sync_shell.py wrote.
+      - name: Check the server address inside the APK
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          inside = zipfile.ZipFile("dist/Rofpalys.apk").read("assets/shell/defaults.js")
+          wanted = open("windows/shell/defaults.js", "rb").read()
+          print("in the APK:", inside.decode().strip().splitlines()[-1])
+          assert inside == wanted, "the server address written by tools/sync_shell.py is NOT inside the APK"
+          PY
 
       - uses: actions/upload-artifact@v4
         with:

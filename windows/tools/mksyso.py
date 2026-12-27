@@ -11,7 +11,7 @@ ROOT = os.path.dirname(HERE)
 SIZES = (16, 24, 32, 48, 64, 128, 256)
 MANIFEST = b"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="rofpalys.windows" version="5.20.1.0"/>
+  <assemblyIdentity type="win32" name="rofpalys.windows" version="5.20.2.0"/>
   <description>Rofpalys - music from your own phone</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security></trustInfo>
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1"><application>

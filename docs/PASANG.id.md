@@ -1,4 +1,4 @@
-# Rofpalys 5.20.1 - pasang dan nyalakan
+# Rofpalys 5.20.2 - pasang dan nyalakan
 
 Alamat tetapmu (ngrok, tidak berubah walau server dimatikan lalu dinyalakan lagi):
 
@@ -13,7 +13,7 @@ Hanya HP A yang dipakai. HP B belum, jadi `rofpalys_server_2` boleh diabaikan.
 
 ```sh
 pkg install -y python
-cd ~/rofpalys_5.20.1_full/anrofty_rofpalys      # folder tempat file ini berada
+cd ~/rofpalys_5.20.2_full/anrofty_rofpalys      # folder tempat file ini berada
 sh rofpalys install
 ```
 

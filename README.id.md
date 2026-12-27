@@ -111,6 +111,7 @@ Setiap versi punya Release sendiri dengan catatan dan file-nya. Riwayat lengkap 
 
 | Versi | Tanggal | Yang baru |
 |---|---|---|
+| [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | Alamat server tertanam benar-benar ada di aplikasi Android (5.20.1 hanya di aplikasi Windows); build memeriksanya |
 | [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | Alamat server tetap milik pemilik tertanam di aplikasi Android dan Windows; alamat web; panduan pasang bahasa Indonesia |
 | [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | Tampilan kaca "Aurora", alamat server dan web terpisah (tertanam di aplikasi), e-mail Gmail + lupa kata sandi lewat kode, register pribadi "User account", kode ID untuk Chat, Update dari GitHub di dalam aplikasi, pindai perpustakaan otomatis diam-diam, izin Android lebih lengkap dan sesi media lebih kuat, tanpa Premium |
 | [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Notifikasi sedang-diputar berlogo Rofpalys (ala aplikasi musik), musik jalan di latar belakang dan berhenti saat aplikasi digeser, perbaikan ngrok, halaman proyek baru |

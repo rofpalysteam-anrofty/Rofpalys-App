@@ -114,6 +114,7 @@ Every version has its own Release with notes and the files. The full history is 
 
 | Version | Date | What is new |
 |---|---|---|
+| [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | The built-in server address is really inside the Android app (5.20.1 had it only in the Windows app); the build checks it |
 | [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | The owner's fixed server address is built into the Android and Windows apps; web address; Indonesian setup guide |
 | [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | New "Aurora" glass look, separate server / web addresses built into the apps, Gmail mails + forgot password by code, private "User account" register, ID codes for Chat, Update from GitHub inside the app, automatic quiet library scan, wider Android permissions and a stronger media session, no Premium |
 | [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Now-playing notification with the Rofpalys logo (like a music app), music keeps playing in the background and stops when the app is swiped away, ngrok fixes, new project page |

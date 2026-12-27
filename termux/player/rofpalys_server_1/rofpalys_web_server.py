@@ -88,9 +88,9 @@ import rofpalys_web_vault as VT                              # noqa: E402
 import rofpalys_web_stream as ST                             # noqa: E402
 
 try:
-    VERSION = os.environ.get("ROFPALYS_VERSION") or "5.20.1"
+    VERSION = os.environ.get("ROFPALYS_VERSION") or "5.20.2"
 except Exception:                                            # pragma: no cover
-    VERSION = "5.20.1"
+    VERSION = "5.20.2"
 ID_RE = re.compile(r"^[0-9a-f]{12}$")
 CMD = RL.COMMAND                                             # "rofpalys server 1" / "rofpalys server 2": what the texts tell the owner to type
 MAX_BODY = 64 * 1024
