@@ -1,4 +1,7 @@
 {
-  "servers": [],
-  "note": "The address(es) built into the Android app and the Windows app, so nobody has to type a server name. Put your FIXED public address here, e.g. {\"servers\": [\"https://your-name.ngrok-free.app\"]} (phone A first, phone B second, at most 4). Leave the list empty and the app asks for an address on its first screen. A GitHub Actions variable ROFPALYS_SERVERS (space separated) overrides this file. See docs/SERVERS.md."
+  "servers": [
+    "https://figment-oven-embark.ngrok-free.dev"
+  ],
+  "web": "https://baggy-blame-stamp.ngrok-free.dev",
+  "note": "The address(es) built into the Android app and the Windows app, so nobody has to type a server name: \"servers\" = the SERVER address(es) for the apps (phone A first, phone B second, at most 4). \"web\" = the WEB address for browsers (informational: it is set on the phone with: rofpalys server 1 link web ngrok DOMAIN). Leave \"servers\" empty and the app asks for an address on its first screen. A GitHub Actions variable ROFPALYS_SERVERS (space separated) overrides \"servers\". See docs/SERVERS.md."
 }

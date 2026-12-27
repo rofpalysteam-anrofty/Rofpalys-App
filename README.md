@@ -69,6 +69,8 @@ Every Release has the files below. The newest ones are always at these links:
 | 🐧 **Termux / Linux** | the whole Rofpalys, installed with `git` | [see below](#termux--linux-with-git) |
 | All versions | with notes and `SHA256SUMS.txt` | [**Releases**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases) |
 
+**The server address is built in:** the Android and Windows apps of this repository already know the owner's server (`server.json`), so nobody types a server name. The web page of the same server is at **https://baggy-blame-stamp.ngrok-free.dev** - both are online only while the owner's phone runs the server (a free ngrok address: the first visit in a browser shows ngrok's *Visit Site* page).
+
 **Android:** open the file → Android asks once to *allow installs from this browser* → *Install*. **Windows:** unzip → open `Rofpalys.exe` (SmartScreen may warn because the program is not code-signed: *More info → Run anyway*).
 
 > **Updating the Android app:** a new APK installs over the old one only when both are signed with the same key. Until the owner of this repository has added a signing key

@@ -66,6 +66,8 @@ Setiap Release berisi file di bawah. Yang terbaru selalu ada di link ini:
 | 🐧 **Termux / Linux** | seluruh Rofpalys, dipasang lewat `git` | [lihat di bawah](#termux--linux-dengan-git) |
 | Semua versi | dengan catatan dan `SHA256SUMS.txt` | [**Releases**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases) |
 
+**Alamat server sudah tertanam:** aplikasi Android dan Windows dari repository ini sudah mengenal server pemiliknya (`server.json`), jadi tidak ada yang mengetik nama server. Halaman web server yang sama ada di **https://baggy-blame-stamp.ngrok-free.dev** - keduanya hanya aktif selama HP pemilik menjalankan server (alamat ngrok gratis: kunjungan pertama di browser menampilkan halaman *Visit Site* dari ngrok).
+
 **Android:** buka file → Android meminta sekali *izinkan pemasangan dari browser ini* → *Pasang*. **Windows:** ekstrak zip → buka `Rofpalys.exe` (SmartScreen bisa memperingatkan karena program belum ditandatangani: *Info lebih lanjut → Tetap jalankan*).
 
 > **Memperbarui aplikasi Android:** APK baru terpasang di atas yang lama hanya jika keduanya ditandatangani dengan kunci yang sama. Selama pemilik repository belum menambahkan kunci tanda tangan
@@ -119,6 +121,7 @@ Membuat versi baru: ubah angka di [`VERSION`](VERSION), tambahkan bagian di [`CH
 
 | | |
 |---|---|
+| [docs/PASANG.id.md](docs/PASANG.id.md) | **bahasa Indonesia:** pasang di Termux, ngrok, alamat tetap, menyalakan server + web, APK baru |
 | [docs/SERVERS.md](docs/SERVERS.md) | dua server, semua perintah, link tetap (ngrok / Cloudflare / sendiri), alamat web vs alamat server, e-mail Gmail, lupa kata sandi, register "User account", kode ID, Update, izin |
 | [docs/SETUP.md](docs/SETUP.md) | memasang proyek di GitHub-mu, kunci tanda tangan, membuat versi, membangun tanpa GitHub |
 | [android/README.md](android/README.md) | aplikasi Android · [termux/README.md](termux/README.md) pemasangan Termux |
