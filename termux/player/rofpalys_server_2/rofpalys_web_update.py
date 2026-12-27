@@ -30,7 +30,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-NATIVE = "5.20.0"                                            # the last version in which the Android / Windows program itself changed (the page and the server update without it)
+NATIVE = "5.20.1"                                            # the last version in which the Android / Windows program itself changed (the page and the server update without it)
 FOLDERS = ("rofpalys_web", "rofpalys_server_1", "rofpalys_server_2")
 PREFIX = "termux/player/"
 SKIP_TOP = {"apps", ".github", "__pycache__"}                # inside a folder: never taken ("apps" = APK / Windows files you put there yourself)

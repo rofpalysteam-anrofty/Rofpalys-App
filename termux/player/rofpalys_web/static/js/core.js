@@ -3,7 +3,7 @@
    Everything lives in the one global object RW. No framework, no CDN. Build DOM with RW.h() (text is always textContent) - never put file names into innerHTML. */
 (function () {
   'use strict';
-  const RW = window.RW = { version: '5.20.0', state: { user: null, info: {} }, ui: {}, views: {}, np: null };
+  const RW = window.RW = { version: '5.20.1', state: { user: null, info: {} }, ui: {}, views: {}, np: null };
 
   /* ---------------------------------------------------------------- small helpers */
   const $ = RW.$ = (s, el) => (el || document).querySelector(s);

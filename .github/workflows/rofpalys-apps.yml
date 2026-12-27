@@ -37,7 +37,7 @@ jobs:
       - id: v
         run: |
           v="$(tr -d ' \r\n' < VERSION)"
-          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.0"; exit 1; }
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.1"; exit 1; }
           echo "v=$v" >> "$GITHUB_OUTPUT"
 
   apk:
@@ -148,7 +148,23 @@ jobs:
           echo "title=$(python3 tools/release_notes.py "$V" --title)" >> "$GITHUB_OUTPUT"
           cat NOTES.md
 
+      # A Release that GitHub has locked ("immutable releases") can never get other files. A push that does not change VERSION (a README fix, say) then must not fail the build:
+      # the files stay as they are and the log says so. To publish new files: change the number in VERSION (5.20.1 -> 5.20.2) and push.
+      - name: Is this version already a locked Release?
+        id: locked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.version.outputs.v }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq '.immutable' 2>/dev/null)" = "true" ]; then
+            echo "locked=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release v$V is already published and locked by GitHub: its files stay as they are. Change the number in VERSION and push to publish new files."
+          else
+            echo "locked=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: softprops/action-gh-release@v2
+        if: steps.locked.outputs.locked != 'true'
         with:
           tag_name: v${{ needs.version.outputs.v }}
           name: ${{ steps.notes.outputs.title }}

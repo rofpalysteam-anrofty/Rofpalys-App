@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build Rofpalys-Windows.zip (Rofpalys.exe + README + Install.cmd + icon) on any computer that has Go (1.21+) and Python 3 -
 Linux, macOS, Windows or Termux (pkg install golang). The exe is cross-compiled; no C compiler, no Windows tools, no downloads (Go standard library only).
-    python3 build_windows.py [--version 5.20.0] [--out ../dist] [--arm64]
+    python3 build_windows.py [--version 5.20.1] [--out ../dist] [--arm64]
 Copyright (C) 2026 rofpalys-nagiryu - GPL-3.0-or-later"""
 import argparse, os, shutil, subprocess, sys, zipfile
 
@@ -14,7 +14,7 @@ def crlf(data):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="5.20.0")
+    ap.add_argument("--version", default="5.20.1")
     ap.add_argument("--out", default=os.path.join(HERE, "..", "dist"))
     ap.add_argument("--arm64", action="store_true", help="build for Windows on ARM instead of x64")
     a = ap.parse_args()

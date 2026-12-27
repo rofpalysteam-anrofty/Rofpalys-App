@@ -4,6 +4,21 @@ All notable changes of the Rofpalys apps and of the Rofpalys that ships with the
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH` and the number in [`VERSION`](VERSION) is the number of the Release.
 Each Release on GitHub shows the section of its own version below (the workflow fills it in from this file).
 
+## [5.20.1] - 2026-12-27 - The fixed server address is built into the apps
+
+### Added
+- **The owner's fixed addresses are built into the apps:** `server.json` now holds the SERVER address (`figment-oven-embark.ngrok-free.dev`) that the Android and the Windows app open by themselves - no first screen, nobody types a server name - and the WEB address for browsers (`baggy-blame-stamp.ngrok-free.dev`).
+- **`docs/PASANG.id.md`** (Indonesian): install on Termux, ngrok, `link ngrok` / `link web ngrok`, start server + web, the new APK.
+
+### Changed
+- The workflow no longer fails when the number in `VERSION` is already a **locked (immutable) Release**: the files of that Release stay as they are and the log says so. Change the number in `VERSION` to publish new files.
+- The apps and servers report 5.20.1; the page cache is renewed. Nothing else in the servers or the web page changed.
+
+### Notes
+- Release 5.20.0 is locked by GitHub (immutable releases), so its APK cannot get the address afterwards - that is why the number is 5.20.1. The 5.20.0 APK still works and asks for an address on its first screen; Settings > About tells it that a newer app exists.
+- A new APK is signed with a throw-away key until a signing key is added (docs/SETUP.md): remove the old app first, then install the new one. The accounts are on the server and stay.
+- Not yet tried on a real phone, a real Windows PC or the real ngrok addresses (tested with a stand-in for ngrok and the two domain names as `Host` names).
+
 ## [5.20.0] - 2026-12-27 - Aurora look, two addresses, Gmail mails, ID codes and Update inside the app
 
 ### Added
