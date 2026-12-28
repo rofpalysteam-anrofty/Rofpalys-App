@@ -19,6 +19,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]       # every push builds (no 'paths' filter: after a force push with a new history GitHub may skip such a filter)
+    paths-ignore:
+      - server.json                # the server writes its NEW address here at every start (rofpalys server 1 publish): that must not build the apps again - they read this file at run time
 
 permissions:
   contents: write            # to make the Release
@@ -37,7 +39,7 @@ jobs:
       - id: v
         run: |
           v="$(tr -d ' \r\n' < VERSION)"
-          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.2"; exit 1; }
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.3"; exit 1; }
           echo "v=$v" >> "$GITHUB_OUTPUT"
 
   apk:
@@ -110,6 +112,10 @@ jobs:
           wanted = open("windows/shell/defaults.js", "rb").read()
           print("in the APK:", inside.decode().strip().splitlines()[-1])
           assert inside == wanted, "the server address written by tools/sync_shell.py is NOT inside the APK"
+          import os
+          repo = os.environ["GITHUB_REPOSITORY"]
+          assert ('"repo": "%s"' % repo) in inside.decode(), "the GitHub repository (where the apps read the newest server address) is NOT inside the APK"
+          print("the apps read the newest server address from github.com/%s (server.json)" % repo)
           PY
 
       - uses: actions/upload-artifact@v4
@@ -160,7 +166,7 @@ jobs:
           cat NOTES.md
 
       # A Release that GitHub has locked ("immutable releases") can never get other files. A push that does not change VERSION (a README fix, say) then must not fail the build:
-      # the files stay as they are and the log says so. To publish new files: change the number in VERSION (5.20.1 -> 5.20.2) and push.
+      # the files stay as they are and the log says so. To publish new files: change the number in VERSION (5.20.3 -> 5.20.3) and push.
       - name: Is this version already a locked Release?
         id: locked
         env:

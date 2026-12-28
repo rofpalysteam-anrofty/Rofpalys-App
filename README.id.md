@@ -66,7 +66,7 @@ Setiap Release berisi file di bawah. Yang terbaru selalu ada di link ini:
 | 🐧 **Termux / Linux** | seluruh Rofpalys, dipasang lewat `git` | [lihat di bawah](#termux--linux-dengan-git) |
 | Semua versi | dengan catatan dan `SHA256SUMS.txt` | [**Releases**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases) |
 
-**Alamat server sudah tertanam:** aplikasi Android dan Windows dari repository ini sudah mengenal server pemiliknya (`server.json`), jadi tidak ada yang mengetik nama server. Halaman web server yang sama ada di **https://baggy-blame-stamp.ngrok-free.dev** - keduanya hanya aktif selama HP pemilik menjalankan server (alamat ngrok gratis: kunjungan pertama di browser menampilkan halaman *Visit Site* dari ngrok).
+**Alamat server menemukan dirinya sendiri:** aplikasi Android dan Windows hanya mengenal *nama repository ini*. Server pemiliknya menulis alamat (barunya) ke [`server.json`](server.json) di sini setiap kali dinyalakan (`rofpalys server 1 publish`); app membacanya saat dibuka, jadi tidak ada yang mengetik nama server dan alamat baru **tidak butuh APK baru**. Kalau server sedang mati, app memberi tahu dan punya tombol **Update**. Semuanya hanya aktif selama HP pemilik menjalankan server (alamat sementara Cloudflare: baru di setiap start; alamat web untuk browser ada di file yang sama).
 
 **Android:** buka file → Android meminta sekali *izinkan pemasangan dari browser ini* → *Pasang*. **Windows:** ekstrak zip → buka `Rofpalys.exe` (SmartScreen bisa memperingatkan karena program belum ditandatangani: *Info lebih lanjut → Tetap jalankan*).
 
@@ -111,6 +111,7 @@ Setiap versi punya Release sendiri dengan catatan dan file-nya. Riwayat lengkap 
 
 | Versi | Tanggal | Yang baru |
 |---|---|---|
+| [**5.20.3**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.3) | 2026-12-28 | Alamat sementara Cloudflare: server menulis alamat barunya ke `server.json` di GitHub setiap dinyalakan, app membacanya (tombol **Update**), tanpa APK baru tiap restart |
 | [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | Alamat server tertanam benar-benar ada di aplikasi Android (5.20.1 hanya di aplikasi Windows); build memeriksanya |
 | [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | Alamat server tetap milik pemilik tertanam di aplikasi Android dan Windows; alamat web; panduan pasang bahasa Indonesia |
 | [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | Tampilan kaca "Aurora", alamat server dan web terpisah (tertanam di aplikasi), e-mail Gmail + lupa kata sandi lewat kode, register pribadi "User account", kode ID untuk Chat, Update dari GitHub di dalam aplikasi, pindai perpustakaan otomatis diam-diam, izin Android lebih lengkap dan sesi media lebih kuat, tanpa Premium |

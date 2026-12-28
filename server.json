@@ -1,7 +1,6 @@
 {
-  "servers": [
-    "https://figment-oven-embark.ngrok-free.dev"
-  ],
-  "web": "https://baggy-blame-stamp.ngrok-free.dev",
-  "note": "The address(es) built into the Android app and the Windows app, so nobody has to type a server name: \"servers\" = the SERVER address(es) for the apps (phone A first, phone B second, at most 4). \"web\" = the WEB address for browsers (informational: it is set on the phone with: rofpalys server 1 link web ngrok DOMAIN). Leave \"servers\" empty and the app asks for an address on its first screen. A GitHub Actions variable ROFPALYS_SERVERS (space separated) overrides \"servers\". See docs/SERVERS.md."
+  "servers": [],
+  "repo": "rofpalysteam-anrofty/Rofpalys-App",
+  "web": "",
+  "note": "The address(es) of the Rofpalys server(s). The servers write \"server_1\" / \"server_2\" / \"servers\" / \"web\" / \"updated_N\" here by themselves at every start (rofpalys server 1 publish); the Android and Windows apps read this file to find the server (they only have the name of this repository built in, \"repo\"), so a new Cloudflare address needs no new APK. \"servers\" may also hold fixed addresses (phone A first, phone B second, at most 4); they are built into the apps as a fallback. Do not put anything secret in this file: it is public. See docs/SERVERS.md."
 }

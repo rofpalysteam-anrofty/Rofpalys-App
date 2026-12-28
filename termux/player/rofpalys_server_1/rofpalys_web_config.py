@@ -57,7 +57,9 @@ def load():
                 if (not url or re.fullmatch(r"https://[A-Za-z0-9.\-]{3,190}", url)) and re.fullmatch(r"[A-Za-z0-9_\-=.]{0,600}", tok):
                     d["link"] = {"mode": lk["mode"], "url": url.lower(), "token": tok}
             wl = raw.get("weblink")                          # the address of the WEB page (browsers); "link" is the SERVER address (the apps) - see  rofpalys server N link web
-            if isinstance(wl, dict) and wl.get("mode") in ("ngrok", "cloudflare", "own"):
+            if isinstance(wl, dict) and wl.get("mode") == "quick":      # a second quick address (new every start): nothing is kept, it is learned when the tunnel is up
+                d["weblink"] = {"mode": "quick", "url": "", "token": ""}
+            elif isinstance(wl, dict) and wl.get("mode") in ("ngrok", "cloudflare", "own"):
                 url = str(wl.get("url") or "")[:200]
                 tok = str(wl.get("token") or "")[:600]
                 if re.fullmatch(r"https://[A-Za-z0-9.\-]{3,190}", url) and re.fullmatch(r"[A-Za-z0-9_\-=.]{0,600}", tok):

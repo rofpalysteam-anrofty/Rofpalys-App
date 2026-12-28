@@ -1,55 +1,56 @@
-# Rofpalys 5.20.2 - pasang dan nyalakan
+# Rofpalys 5.20.3 - pasang dan nyalakan (Cloudflare)
 
-Alamat tetapmu (ngrok, tidak berubah walau server dimatikan lalu dinyalakan lagi):
+## Cara kerjanya (singkat)
 
-| Untuk | Alamat |
-|---|---|
-| SERVER (dipakai APK Android dan aplikasi Windows, sudah tertanam di dalamnya) | `https://figment-oven-embark.ngrok-free.dev` |
-| WEB (dibuka di browser) | `https://baggy-blame-stamp.ngrok-free.dev` |
+1. Server jalan di HP-mu (Termux). Cloudflare memberi **dua alamat** gratis tanpa akun: alamat **SERVER** (untuk APK Android dan aplikasi Windows)
+   dan alamat **WEB** (untuk browser). Kedua alamat itu **acak dan baru setiap server dinyalakan**.
+2. Setiap server dinyalakan, **server menulis kedua alamat barunya sendiri ke file `server.json` di GitHub-mu** (satu commit otomatis).
+3. APK dan aplikasi Windows tidak menyimpan alamat acak itu. Yang tertanam hanya **nama repo GitHub-mu**. Setiap dibuka, app membaca alamat terbaru dari `server.json`
+   lalu menyambung sendiri. **Tidak perlu APK baru setiap server dinyalakan ulang.**
+4. Kalau server sempat mati, app menampilkan **"Maaf, server tidak terhubung."** dengan tombol **Update**. Ia juga mencoba sendiri tiap beberapa detik; begitu server hidup lagi
+   dan alamat barunya sudah ada di GitHub, app langsung tersambung ke alamat terbaru.
 
-Hanya HP A yang dipakai. HP B belum, jadi `rofpalys_server_2` boleh diabaikan.
+Hanya HP A yang dipakai (`rofpalys server 1`). `rofpalys_server_2` boleh diabaikan.
 
 ## 1. Pasang Rofpalys (sekali saja, di Termux)
 
 ```sh
 pkg install -y python
-cd ~/rofpalys_5.20.2_full/anrofty_rofpalys      # folder tempat file ini berada
+cd ~/rofpalys_5.20.3_full/anrofty_rofpalys      # folder tempat file ini berada
 sh rofpalys install
 ```
 
 Kalau Termux bertanya y/n, jawab `y`. Selesai? Buka sesi Termux baru (atau `export PATH=$HOME/.local/bin:$PATH`).
 Lagu di folder Termux (misalnya `~/music_storage`) ditemukan sendiri.
 
-## 2. Pasang ngrok (sekali saja)
-
-Langkah resmi ngrok untuk Linux ARM64 (belum saya coba di HP-mu):
+## 2. Pasang cloudflared (sekali saja)
 
 ```sh
-pkg install -y wget
-cd ~
-wget https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-arm64.tgz
-tar xzf ngrok-v3-stable-linux-arm64.tgz -C $PREFIX/bin
-ngrok version
+pkg install -y cloudflared
+cloudflared --version
 ```
 
-## 3. Hubungkan alamat tetap (sekali saja)
+Kalau `pkg` bilang paket tidak ditemukan, atau `cloudflared --version` error, tulis pesan errornya di chat. Jangan unduh lewat `wget` dari sumber lain tanpa bertanya dulu.
 
-Authtoken ada di dashboard ngrok (**Your Authtoken**). Authtoken adalah RAHASIA: ketik / tempel hanya di Termux,
-jangan di chat dan jangan di GitHub.
+## 3. Buat token GitHub (sekali saja, RAHASIA)
+
+Token ini yang mengizinkan server menulis alamat barunya ke `server.json`. Buat di browser (github.com):
+
+1. **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**
+2. Nama bebas (misalnya `rofpalys-server`). **Repository access: Only select repositories** > pilih **Rofpalys-App** saja.
+3. **Permissions > Repository permissions > Contents = Read and write**. Jangan centang yang lain.
+4. Pilih masa berlaku (kalau token kedaluwarsa, server berhenti menulis alamat; buat token baru lalu ulangi langkah 4 bagian `publish token`).
+5. **Generate token**, salin. Tempel **hanya di Termux** (langkah 4). Jangan di chat, jangan di GitHub, jangan difoto.
+
+## 4. Hubungkan (sekali saja)
 
 ```sh
-# akun ngrok yang memiliki figment-oven-embark  ->  alamat SERVER
-ngrok config add-authtoken TOKEN-AKUN-SERVER
-rofpalys server 1 link ngrok figment-oven-embark.ngrok-free.dev
-
-# akun ngrok yang memiliki baggy-blame-stamp    ->  alamat WEB (token ditanya, tidak tampil di layar)
-rofpalys server 1 link web ngrok baggy-blame-stamp.ngrok-free.dev
+rofpalys server 1 link web quick                                  # alamat WEB terpisah dari alamat SERVER (dua alamat Cloudflare)
+rofpalys server 1 github rofpalysteam-anrofty/Rofpalys-App        # repo tempat alamat ditulis (dan tempat tombol Update server)
+rofpalys server 1 publish token                                   # tempel token dari langkah 3 (tidak tampil di layar)
 ```
 
-Saat token ditanya, tempel authtoken akun yang memiliki `baggy-blame-stamp` (ia disimpan hanya untuk alamat web, dibaca hanya olehmu).
-Hanya tekan Enter kalau kedua domain ternyata satu akun yang sama (paket gratis ngrok = satu domain per akun, jadi biasanya tidak).
-
-## 4. Nyalakan semuanya (server + web + mode app)
+## 5. Nyalakan
 
 ```sh
 termux-wake-lock                 # supaya HP tidak menidurkan Termux
@@ -58,36 +59,64 @@ rofpalys server 1 --tunnel
 
 Di banner harus tertulis:
 - `Web mode: On` dan `App mode: On`
-- alamat SERVER `https://figment-oven-embark.ngrok-free.dev` (FIXED: it is the same every time)
-- alamat WEB `https://baggy-blame-stamp.ngrok-free.dev`
+- alamat **SERVER** `https://....trycloudflare.com` dan alamat **WEB** `https://....trycloudflare.com` (dua alamat yang berbeda)
+- `Publish : On`
 
-Matikan (Ctrl+C) lalu nyalakan lagi: alamatnya tetap sama. Di latar belakang: `rofpalys server 1 --tunnel --daemon`
-(`rofpalys server 1 status` / `rofpalys server 1 stop`).
+Beberapa detik kemudian muncul baris `GitHub: published in rofpalysteam-anrofty/Rofpalys-App/server.json: https://...`.
+Cek kapan saja: `rofpalys server 1 publish` (menampilkan repo, token, hasil terakhir, dan isi `server.json` di GitHub sekarang).
 
-- Browser membuka alamat WEB. Browser yang membuka alamat SERVER melihat halaman kecil yang menunjuk ke alamat web.
-- Aplikasi Android / Windows dari GitHub-mu langsung terhubung ke alamat SERVER (tertanam), tanpa mengetik apa pun.
-- Browser yang pertama kali membuka alamat ngrok melihat halaman "Visit Site" dari ngrok: klik sekali (berlaku 7 hari).
-- Paket gratis ngrok: 1 GB data dan 20.000 permintaan per bulan PER AKUN. Musik lewat alamat server.
+Kalau muncul `GitHub: NOT published - ...`, pesannya menjelaskan sebabnya (token salah / kedaluwarsa, izin Contents belum "Read and write", nama repo salah, tidak ada internet).
+Perbaiki, lalu `rofpalys server 1 publish now` (tidak perlu menghidupkan ulang server).
 
-## 5. APK baru
+Di latar belakang: `rofpalys server 1 --tunnel --daemon` (`rofpalys server 1 status` / `rofpalys server 1 stop`).
 
-Ambil `Rofpalys.apk` dari Releases di GitHub-mu. APK baru ini memakai kunci tanda tangan sementara, jadi kalau sudah ada
+## 6. APK dan aplikasi Windows
+
+Ambil `Rofpalys.apk` (dan `Rofpalys-Windows.zip`) dari **Releases > v5.20.3** di GitHub-mu. APK ini memakai kunci tanda tangan sementara, jadi kalau sudah ada
 Rofpalys lama di HP: **copot dulu yang lama**, lalu pasang yang baru (akunmu ada di server, tidak hilang).
 Supaya update berikutnya tidak perlu mencopot: tambahkan kunci tanda tangan (docs/SETUP.md, "signing key").
 
-## 6. Setelah server jalan (di Termux, rahasia diketik di HP, bukan di chat)
+Buka app: ia membaca alamat terbaru dari GitHub dan langsung masuk. Tidak ada yang perlu diketik.
+
+- Server dimatikan lalu dinyalakan lagi (alamat baru): app yang sedang terbuka menampilkan layar "Maaf, server tidak terhubung." setelah beberapa detik, lalu pindah sendiri ke alamat baru.
+  Kalau tidak mau menunggu, tekan **Update**.
+- Server belum menulis alamat ke GitHub (misalnya baru dinyalakan): layar yang sama; app mencoba lagi sendiri.
+- Alamat yang kamu ketik sendiri di app (Ganti server) tidak pernah diganti oleh GitHub. Tombol "Pakai server bawaan" mengembalikannya.
+
+## 7. Web (browser)
+
+Alamat WEB ada di banner dan di `server.json` (kunci `web`) di GitHub-mu. **Alamatnya juga berubah tiap server dinyalakan**, jadi ini belum "alamat tetap".
+Browser yang membuka alamat SERVER melihat halaman kecil yang menunjuk ke alamat web yang sedang aktif.
+Kalau nanti butuh alamat web yang tetap: domain sendiri (Cloudflare) atau ngrok (`docs/SERVERS.md`, bagian "A fixed address").
+
+## Catatan jujur
+
+- Alamat acak Cloudflare ("quick tunnel") gratis tanpa akun, tetapi **tanpa jaminan** dari Cloudflare (untuk percobaan; maksimal 200 permintaan bersamaan). Cukup untuk musik pribadi; bukan untuk banyak orang.
+- `server.json` itu **publik**: alamat server terlihat siapa saja (sama dengan alamat yang dipakai app). **Siapa pun yang bisa menulis ke repo-mu menentukan ke mana app menyambung.**
+  Aktifkan 2FA di akun GitHub-mu dan jangan bagikan token. Token di Termux hanya mengizinkan Contents di repo ini dan tersimpan di file yang hanya bisa kamu baca (`~/.config/rofpalys/web/private/github_token`).
+  Cabut kapan saja di GitHub (Settings > Developer settings) atau dengan `rofpalys server 1 publish off`.
+- Setiap server dinyalakan = satu commit otomatis di `main` (`server 1 address: ... [skip ci]`). Commit itu **tidak membangun ulang APK** (workflow mengabaikannya).
+  Sebelum `git push` dari komputer: `git pull --rebase` dulu, karena server menambah commit.
+- Belum diuji di HP asli: Cloudflare asli, GitHub asli, dan APK di perangkatmu. Yang sudah diuji: logika publish, logika app, dan server dengan Cloudflare + GitHub tiruan.
+
+## 8. Setelah server jalan (di Termux, rahasia diketik di HP, bukan di chat)
 
 ```sh
 rofpalys server 1 notify email                                   # Gmail pengirim: rofpalysteam@gmail.com + "app password" Gmail
 rofpalys server 1 notify test EMAIL-TUJUAN
-rofpalys server 1 github rofpalysteam-anrofty/Rofpalys-App       # untuk tombol Update di app
-rofpalys server 1 account admin NAMAMU                           # hanya admin yang boleh menekan Update
+rofpalys server 1 account admin NAMAMU                           # hanya admin yang boleh menekan Update di app
 rofpalys server 1 users setup                                    # register "User account": 3 sandi BARU buatanmu
 ```
 
 Simpan salinan file `user_account.key` (ada di `~/.config/rofpalys/web/private/`).
 
-## 7. Isi folder
+## 9. (Opsional) Alamat tetap lewat ngrok
+
+Kalau nanti mau alamat yang tidak berubah: pasang ngrok (unduh dari `https://ngrok.com/download`, pilih Linux ARM64; unduhan lewat `wget` dari `bin.equinox.io` sudah tidak bisa dijangkau),
+lalu `ngrok config add-authtoken TOKEN`, `rofpalys server 1 link ngrok DOMAIN`, dan `rofpalys server 1 link web ngrok DOMAIN-WEB`. Server tetap menulis alamatnya ke `server.json`.
+Detail dan batas paket gratis: `docs/SERVERS.md`.
+
+## 10. Isi folder
 - `rofpalys_center/ rofpalys_system/ ...` : pemutar + modul (dipasang oleh `rofpalys install`)
 - `rofpalys_web/` : halaman web
 - `rofpalys_server_1/` , `rofpalys_server_2/` : server HP A dan HP B

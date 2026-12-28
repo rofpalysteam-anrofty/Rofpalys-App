@@ -52,7 +52,7 @@ and the Termux (desktop) installer that carries the whole Rofpalys (web page + s
 - 📊 **Statistics** of your listening time.
 - 🌍 **Six languages** - English, Bahasa Indonesia, 中文, Deutsch, 日本語, Русский.
 - 🖥️ **Everywhere** - Android app, Windows app, any browser, and the whole thing installs on Termux / Linux with `git`.
-- 🔗 **A link that stays the same** (optional) - ngrok, a Cloudflare tunnel or an address of your own - with a **separate address for the apps** and one for the **web page**, built into the apps so nobody types a server name. *(5.20.0)*
+- 🔗 **A link that stays the same** (optional) - ngrok, a Cloudflare tunnel or an address of your own - with a **separate address for the apps** and one for the **web page**, built into the apps so nobody types a server name. *(5.20.0)* - or a new Cloudflare address at every start that the server publishes to GitHub for the apps *(5.20.3)*
 - ✨ **A new look - "Aurora"** - transparent glass panels over a soft moving light, light on the phone's battery (a *Lite* mode switches the effects off). *(5.20.0)*
 - 🔑 **Forgot password by e-mail** - Rofpalys e-mails a code from a Gmail, then you choose a new password; a mail is sent after sign-up and when an account is deleted; a private register **"User account"** (3 passwords) exists only on the server. There is no Premium. *(5.20.0)*
 - ⬇️ **Update from GitHub inside the app** - no new APK, no sign-out (for the page and the server; the native part of an app still needs a new APK). *(5.20.0)*
@@ -69,7 +69,7 @@ Every Release has the files below. The newest ones are always at these links:
 | 🐧 **Termux / Linux** | the whole Rofpalys, installed with `git` | [see below](#termux--linux-with-git) |
 | All versions | with notes and `SHA256SUMS.txt` | [**Releases**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases) |
 
-**The server address is built in:** the Android and Windows apps of this repository already know the owner's server (`server.json`), so nobody types a server name. The web page of the same server is at **https://baggy-blame-stamp.ngrok-free.dev** - both are online only while the owner's phone runs the server (a free ngrok address: the first visit in a browser shows ngrok's *Visit Site* page).
+**The server address finds itself:** the Android and Windows apps only know the *name of this repository*. The owner's server writes its (new) address into [`server.json`](server.json) here every time it starts (`rofpalys server 1 publish`); the apps read it when they open, so nobody types a server name and a new address needs **no new APK**. When the server was off, the app says so and has a button **Update**. Everything is online only while the owner's phone runs the server (a Cloudflare quick address: new at every start; the web address for browsers is in the same file).
 
 **Android:** open the file → Android asks once to *allow installs from this browser* → *Install*. **Windows:** unzip → open `Rofpalys.exe` (SmartScreen may warn because the program is not code-signed: *More info → Run anyway*).
 
@@ -114,6 +114,7 @@ Every version has its own Release with notes and the files. The full history is 
 
 | Version | Date | What is new |
 |---|---|---|
+| [**5.20.3**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.3) | 2026-12-28 | Cloudflare quick addresses: the server writes its new address into `server.json` of GitHub at every start, the apps read it (button **Update**), no new APK per restart |
 | [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | The built-in server address is really inside the Android app (5.20.1 had it only in the Windows app); the build checks it |
 | [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | The owner's fixed server address is built into the Android and Windows apps; web address; Indonesian setup guide |
 | [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | New "Aurora" glass look, separate server / web addresses built into the apps, Gmail mails + forgot password by code, private "User account" register, ID codes for Chat, Update from GitHub inside the app, automatic quiet library scan, wider Android permissions and a stronger media session, no Premium |

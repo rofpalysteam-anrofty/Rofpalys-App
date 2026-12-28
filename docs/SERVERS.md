@@ -16,6 +16,8 @@ rofpalys server 1 [--lan] [--tunnel] [--daemon]    start phone A  (phone B: rofp
 rofpalys server 1 add ADDRESS-OF-B KEY-OF-B        two phones: tell this one where the other is (the key is in the banner of the other one, only the first time)
 rofpalys server 1 link ngrok|cloudflare|own ...    a FIXED public address for the APPS (the same after off and on again)
 rofpalys server 1 link web ngrok|cloudflare|own ...    a SEPARATE fixed address for the WEB PAGE (browsers); "link web off" removes it
+rofpalys server 1 link web quick                   a SEPARATE QUICK address for the web page (a second Cloudflare tunnel, new at every start)
+rofpalys server 1 publish [token|now|off]          write the NEW address of every start into server.json of your GitHub, so the apps find it again
 rofpalys server 1 notify email [YOU@gmail.com]     the Gmail that sends the mails (notice, recovery code, "account deleted"); no address = rofpalysteam@gmail.com (and: notify sms on)
 rofpalys server 1 github USER/REPO                 where your apps are built (the download buttons) and where "Update" loads the newest files from
 rofpalys server 1 update [check]                   load the newest files of that GitHub into this server (the same as Settings > About > Update in the app)
@@ -90,6 +92,34 @@ rofpalys server 1 link web off                                  # back to one ad
   **Cloudflare:** one named tunnel can carry several hostnames, so a second hostname costs nothing extra; without a token of its own the web hostname simply uses the same tunnel.
 * With a phone A and a phone B you get up to four addresses (A: server + web, B: server + web).
 
+### A new address at every start - and the apps still find it (`publish`)
+
+A quick Cloudflare address is **new at every start**. So that nobody has to be told, the server writes its addresses into [`server.json`](../server.json) of **your GitHub repository** by itself, and the apps read that file:
+
+```sh
+pkg install cloudflared                                           # once
+rofpalys server 1 link web quick                                  # a second quick address for the web page (the first one, `link quick`, is the default)
+rofpalys server 1 github USER/REPO                                # which repository (also used by the download buttons and the in-app Update)
+rofpalys server 1 publish token                                   # the GitHub token that may write to it - typed hidden on the phone, never in a chat
+rofpalys server 1 --tunnel                                        # at every start:  GitHub: published in USER/REPO/server.json: https://....trycloudflare.com
+rofpalys server 1 publish                                         # what is set up, what was published last, what GitHub shows now
+rofpalys server 1 publish now                                     # publish again (bad network at the start, or the token was set afterwards)
+```
+
+* **What is written:** `server_1` / `server_2` (the SERVER address of phone A / B), `servers` (both, in order), `web` (the WEB address), `updated_N` (UTC time), `repo`. A commit that changes nothing is not made (a fixed address).
+  The commit message holds `[skip ci]` and the workflow ignores `server.json`, so **nothing is built again**: the apps are built once, they only know the **name of the repository**
+  (`RofpalysDefaults.repo`, written by `tools/sync_shell.py` from `GITHUB_REPOSITORY`) and look the address up when they open.
+* **The token** (GitHub > Settings > Developer settings > Fine-grained tokens): *only that repository*, **Contents = Read and write**, nothing else. It is kept in `~/.config/rofpalys/web/private/github_token` (readable by you only),
+  sent only to `api.github.com` in the `Authorization` header, never printed, never on a command line. `publish off` deletes it. (`ROFPALYS_GITHUB_TOKEN` in the environment works too.)
+* **In the app:** it reads `https://raw.githubusercontent.com/USER/REPO/HEAD/server.json` (with a changing `?t=` because GitHub keeps that file in a cache for about 5 minutes), and the GitHub API when raw does not answer.
+  All known addresses are asked at the same time; GitHub's address is tried first. **No server answers → "Sorry, the server is not connected." with the button Update**: it asks GitHub again (raw *and* the API, the newer one wins);
+  without a press the app asks again every few seconds. An app that is already open when the server goes away shows the same screen after a few seconds, and moves to the new address by itself.
+  An address that the person **typed** is never replaced by GitHub ("Use the built-in server" gives it back). Only `https://` addresses of the file are used.
+* **Trust:** `server.json` is public, and **whoever can write to the repository decides where the apps connect**. Use 2FA, give the token only Contents of this one repository.
+* Each start is one commit on `main` made by the token's account. Before you `git push` from a computer run `git pull --rebase`.
+* **Honest:** quick tunnels have no guarantee from Cloudflare (for trying out; 200 simultaneous requests, no server-sent events). Tested with a fake `cloudflared` and a fake GitHub API (the publish, the address roles, the restart, a wrong token) and with the app logic in a browser
+  (the new address, the button Update, GitHub not answering, a typed address); **not** with the real Cloudflare, the real GitHub write, or a real phone.
+
 ### The address inside the apps (nobody types a server name)
 
 The Android and the Windows app are built with the **server address(es) inside** - the first screen is skipped. Put the **server addresses** (not the web address) in [`server.json`](../server.json)
@@ -100,7 +130,7 @@ The Android and the Windows app are built with the **server address(es) inside**
 ```
 
 or set the repository variable `ROFPALYS_SERVERS` (*Settings → Secrets and variables → Actions → Variables*, separated by spaces, it wins over the file). The next build puts them in both apps.
-Leave the list empty and the apps ask for an address on their first screen, as before. An app that has no server yet or cannot reach one still says *"Sorry, the server is not connected."* and keeps trying.
+Leave the list empty and the apps read the newest address from GitHub (`"repo"` in `server.json`, see above); without a repository they ask for an address on their first screen, as before. An app that has no server yet or cannot reach one still says *"Sorry, the server is not connected."* and keeps trying.
 
 > **Honest note:** the Android app still shows the Rofpalys page in a WebView (a native rewrite of the whole player would be a different project) and the Windows app opens the page in an app window of the system browser.
 > What changed is that they now talk to a **server address of their own**, remember it, and need no browser and no typing.

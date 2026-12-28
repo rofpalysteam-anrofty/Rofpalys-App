@@ -15,6 +15,7 @@ the same idea as Spotify Web, only the "server" is your own phone and the songs 
     rofpalys server 1 key [new]   the link key of THIS server (the other phone needs it once) / make a new one
     rofpalys server 1 servers     the two servers and whether they see each other        |  remove: forget the other server
     rofpalys server 1 github USER/REPO   your GitHub: the download buttons of the web page go to its releases (the apps are built there)
+    rofpalys server 1 publish ... the NEW address of every start goes into server.json of your GitHub by itself; the apps read it and find the server again: token | now | off
     rofpalys server 1 notify ...  the message "your account is now connected to this Gmail / phone number" (e-mail through your Gmail, SMS through this phone)
     rofpalys server 1 account list | add | reset | delete    the accounts (the owner makes / resets / removes them)
     rofpalys server 1 users ...   the private register "User account" (e-mail / phone, name, IP, time of sign-up), locked with 3 passwords: setup | list | show | delete | passwords
@@ -82,15 +83,16 @@ import rofpalys_web_library as LB                            # noqa: E402
 import rofpalys_web_notify as NT                             # noqa: E402
 import rofpalys_web_lyrics as LR                             # noqa: E402
 import rofpalys_web_profile as PR                            # noqa: E402
+import rofpalys_web_publish as PB                            # noqa: E402
 import rofpalys_web_role as RL                               # noqa: E402
 import rofpalys_web_update as UP                             # noqa: E402
 import rofpalys_web_vault as VT                              # noqa: E402
 import rofpalys_web_stream as ST                             # noqa: E402
 
 try:
-    VERSION = os.environ.get("ROFPALYS_VERSION") or "5.20.2"
+    VERSION = os.environ.get("ROFPALYS_VERSION") or "5.20.3"
 except Exception:                                            # pragma: no cover
-    VERSION = "5.20.2"
+    VERSION = "5.20.3"
 ID_RE = re.compile(r"^[0-9a-f]{12}$")
 CMD = RL.COMMAND                                             # "rofpalys server 1" / "rofpalys server 2": what the texts tell the owner to type
 MAX_BODY = 64 * 1024
@@ -146,9 +148,11 @@ class App:
         self.restart = False                                 # "Update now" / the command  update : the server restarts itself with the new files
         self.srv = None
         self.public_url = ""                                 # the SERVER address (the apps use it)
-        self.web_host = (urlsplit((cfg.get("weblink") or {}).get("url") or "").hostname or "").lower()   # the WEB address (browsers); "" = one address for both
+        self.web_url = (cfg.get("weblink") or {}).get("url") or ""             # the WEB address (browsers); a quick one is only known when its tunnel is up
+        self.web_host = (urlsplit(self.web_url).hostname or "").lower()       # "" = one address for both
         if self.web_host:
             self.allow_hosts.add(self.web_host)
+        self.publisher = PB.Publisher(RL.ROLE, lambda: DL.info(self.cfg).get("repo", ""), log)   # writes the address into server.json of the GitHub (rofpalys server N publish)
         self.port = cfg.get("port", CF.DEFAULT_PORT)
         self.lan = False
         self.hits = 0
@@ -249,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def landing(self):
         """What a browser gets at the SERVER address: a few words and a way to the web address / the app downloads."""
-        web = (self.app.cfg.get("weblink") or {}).get("url") or ""
+        web = self.app.web_url or ""
         lang = "id" if (self.headers.get("Accept-Language") or "").lower().startswith("id") else "en"
         t = {"en": ("This address is for the Rofpalys app", "It is the address of a Rofpalys server: the Android and Windows apps connect straight to it. To listen in a browser, use the web address.",
                     "Open Rofpalys Web", "Get the app"),
@@ -988,7 +992,7 @@ def parse_args(argv):
             o["wake"] = False
         elif o["cmd"] in ("account", "notify", "link", "users") and a in ("-y", "--yes"):
             o["yes"] = True
-        elif o["cmd"] in ("account", "add", "key", "github", "servers", "remove", "forget", "notify", "link", "users", "update") and not a.startswith("-"):
+        elif o["cmd"] in ("account", "add", "key", "github", "servers", "remove", "forget", "notify", "link", "users", "update", "publish") and not a.startswith("-"):
             o["rest"].append(a)
         else:
             raise SystemExit("unknown option: %s   (rofpalys web --help)" % a)
@@ -1039,7 +1043,8 @@ def start_tunnel(port, app, link=None, primary=True):
       ngrok       ngrok http --domain=YOUR-STATIC-DOMAIN   (the free account has one fixed domain)      -> the same address every time
       cloudflare  cloudflared tunnel run  with your tunnel token (a named tunnel + a hostname of yours) -> the same address every time
       quick       cloudflared (a *.trycloudflare.com address) or ssh -R localhost.run: a NEW address every start
-    primary=False: this is the WEB address (link web): it is only added to the accepted host names; the SERVER address (app.public_url) stays as it is."""
+    primary=False: this is the WEB address (link web): it is only added to the accepted host names; the SERVER address (app.public_url) stays as it is.
+                   (a quick web address is learned here: app.web_url / app.web_host are set as soon as its tunnel says the address)"""
     import shutil
     from collections import deque
     link = link or {}
@@ -1071,7 +1076,7 @@ def start_tunnel(port, app, link=None, primary=True):
         pat = None
     elif shutil.which("cloudflared"):
         cmd = ["cloudflared", "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:%d" % port]
-        pat = re.compile(r"https://[a-z0-9\-]+\.trycloudflare\.com")
+        pat = re.compile(r"https://(?!api\.)[a-z0-9\-]+\.trycloudflare\.com")
     elif shutil.which("ssh"):
         cmd = ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-R", "80:127.0.0.1:%d" % port, "nokey@localhost.run"]
         pat = re.compile(r"https://[a-z0-9\-]+\.lhr\.life")
@@ -1099,6 +1104,8 @@ def start_tunnel(port, app, link=None, primary=True):
                 app.allow_hosts.add(urlsplit(found["url"]).hostname.lower())
                 if primary:
                     app.public_url = found["url"]
+                else:
+                    app.web_url, app.web_host = found["url"], urlsplit(found["url"]).hostname.lower()
     threading.Thread(target=reader, name="web-tunnel", daemon=True).start()
     t0 = time.time()
     while time.time() - t0 < 30 and not found["url"] and p.poll() is None:
@@ -1108,6 +1115,8 @@ def start_tunnel(port, app, link=None, primary=True):
         app.allow_hosts.add(urlsplit(fixed).hostname.lower())
         if primary:
             app.public_url = fixed
+        else:
+            app.web_url, app.web_host = fixed, urlsplit(fixed).hostname.lower()
     if p.poll() is not None and not found["url"]:
         for t in list(tail)[-4:]:
             print("  tunnel: " + t)
@@ -1144,6 +1153,12 @@ def banner(app, host, port, cfg, tunnel_url, tunnel_cmd, web_url=""):
         print("  " + col("b", "User account: ") + col("g", "On") + col("d", "   private register of sign-ups (locked with 3 passwords; this server can only write to it):  %s users" % CMD))
     else:
         print("  " + col("b", "User account: ") + col("y", "Off") + col("d", "   no private register of sign-ups yet:  %s users setup   (you choose 3 passwords)" % CMD))
+    repo = DL.info(cfg).get("repo", "")
+    if tunnel_url.startswith("https://"):
+        if repo and PB.get_token():
+            print("  " + col("b", "Publish :    ") + col("g", "On") + col("d", "   the address goes into server.json of GitHub %s by itself: the apps read it and find this server again" % repo))
+        else:
+            print("  " + col("b", "Publish :    ") + col("y", "Off") + col("d", "   the apps cannot find a NEW address by themselves:  %s github USER/REPO   and   %s publish token" % (CMD, CMD)))
     added = peer["url"] if peer and peer.get("added") and peer.get("url") else "_"
     print("  " + col("b", "Add server : ") + (col("c", added) if added != "_" else col("d", "_")))
     if RL.ROLE == 1:
@@ -1547,7 +1562,11 @@ def cmd_link_web(cfg, rest):
     cur = cfg.get("weblink") or {}
     srv = cfg.get("link") or {}
     if not rest:
-        if cur.get("url"):
+        if cur.get("mode") == "quick":
+            print("WEB address (browsers): a QUICK one - a second Cloudflare address, new every start (it is written into server.json of your GitHub with the server address).")
+            print("SERVER address (the apps): %s" % (srv.get("url") or "a quick one too, new every start"))
+            print("Change it:")
+        elif cur.get("url"):
             print("WEB address (browsers): %s   (%s)" % (cur["url"], cur["mode"]))
             print("SERVER address (the apps): %s" % (srv.get("url") or "a quick address, new every start - make it fixed with:  %s link ngrok|cloudflare|own ..." % CMD))
             print("A browser that opens the server address is sent to the web address; the apps and the other phone only use the server address.")
@@ -1555,13 +1574,27 @@ def cmd_link_web(cfg, rest):
         else:
             print("No separate web address: ONE public address (the one of  link ) serves both the web page and the apps.")
             print("A separate WEB address (for browsers) lets the apps use their own SERVER address (the one of  link ):")
+        print("  %s link web quick                   a second Cloudflare quick address (no account, new every start; with  publish  the apps still find the server)" % CMD)
         print("  %s link web ngrok DOMAIN            a second ngrok DOMAIN (the free plan has ONE domain per ngrok account: use another ngrok account; the authtoken is asked, not shown)" % CMD)
         print("  %s link web cloudflare HOSTNAME [TUNNEL-TOKEN]   a 2nd hostname of the SAME Cloudflare tunnel (no token), or its own tunnel (token)" % CMD)
         print("  %s link web own https://ADDRESS     you run the tunnel / proxy yourself" % CMD)
         print("  %s link web off                     one address again" % CMD)
         return 0
     mode = rest[0].lower()
-    if mode in ("off", "quick", "none", "remove"):
+    if mode == "quick":
+        cfg["weblink"] = {"mode": "quick", "url": "", "token": ""}
+        CF.save(cfg)
+        try:
+            os.remove(ngrok_web_config())
+        except OSError:
+            pass
+        print("WEB address: a quick Cloudflare address (a second tunnel, new every start). The address of  link  (also quick unless you made it fixed) is the SERVER address for the apps.")
+        print("Both addresses are new every time the server starts. So that the apps still find the server: %s github USER/REPO   and   %s publish token" % (CMD, CMD))
+        print("Start it:  %s --tunnel      (needs cloudflared:  pkg install cloudflared)" % CMD)
+        if read_pid():
+            print("The server that is running keeps its old addresses until you restart it:  %s stop  and start again." % CMD)
+        return 0
+    if mode in ("off", "none", "remove"):
         cfg["weblink"] = {"mode": "", "url": "", "token": ""}
         CF.save(cfg)
         try:
@@ -1571,7 +1604,7 @@ def cmd_link_web(cfg, rest):
         print("No separate web address any more: the address of  link  serves the web page and the apps again.")
         return 0
     if mode not in ("ngrok", "cloudflare", "own") or len(rest) < 2:
-        print("usage:  %s link web ngrok DOMAIN  |  cloudflare HOSTNAME [TUNNEL-TOKEN]  |  own https://ADDRESS  |  off" % CMD)
+        print("usage:  %s link web quick  |  ngrok DOMAIN  |  cloudflare HOSTNAME [TUNNEL-TOKEN]  |  own https://ADDRESS  |  off" % CMD)
         return 2
     host = re.sub(r"^https?://", "", rest[1].strip().lower()).strip("/")
     if not re.fullmatch(r"[a-z0-9.\-]{3,190}", host) or "." not in host:
@@ -1802,6 +1835,76 @@ def cmd_github(o):
     return 0
 
 
+def cmd_publish(o):
+    """rofpalys server N publish [token | now | off]   the address of this server -> server.json of your GitHub (the apps read it)"""
+    cfg = CF.load()
+    rest = o["rest"]
+    sub = rest[0].lower() if rest else "status"
+    repo = DL.info(cfg).get("repo", "")
+    if sub == "token":
+        import getpass
+        if len(rest) > 1:
+            print("Do not write the token after the command (the terminal would keep it in its history). It is asked now - it is not shown:")
+        try:
+            tok = getpass.getpass("GitHub token (not shown): ")
+        except (EOFError, KeyboardInterrupt):
+            print("\nNothing was saved.")
+            return 1
+        err = PB.set_token(tok)
+        if err:
+            print(err + " Nothing was saved.")
+            return 1
+        print("Token saved (in a file that only you can read; it is never printed or sent anywhere but api.github.com).")
+        if not repo:
+            print("Next: your repository:   %s github USER/REPO" % CMD)
+        else:
+            print("The repository is %s. Start the server with --tunnel: its address is published by itself." % repo)
+        _kick_running()                                      # a running server publishes at once
+        return 0
+    if sub in ("off", "forget", "clear"):
+        print("Token removed: nothing is published any more." if PB.clear_token() else "There was no token.")
+        return 0
+    tok = PB.get_token()
+    if sub == "now":
+        if not repo or not tok:
+            print("Not ready:%s%s" % ("  no repository (%s github USER/REPO)" % CMD if not repo else "", "  no token (%s publish token)" % CMD if not tok else ""))
+            return 1
+        d = read_pid()
+        if not d:
+            print("The server is not running. Start it with --tunnel: it publishes its address by itself.")
+            return 1
+        if not str(d.get("url") or "").startswith("https://"):
+            print("The running server has no public https address (started without --tunnel?).")
+            return 1
+        t0 = int(time.time())
+        _kick_running()
+        for _ in range(60):
+            time.sleep(0.5)
+            st = PB.last_status()
+            if st.get("t", 0) >= t0:
+                print(("OK: " if st.get("ok") else "NOT published: ") + str(st.get("msg")))
+                return 0 if st.get("ok") else 1
+        print("No answer yet (GitHub is slow?). Look in a minute:  %s publish" % CMD)
+        return 1
+    if sub not in ("status", "show"):
+        print("usage:  %s publish [token | now | off]" % CMD)
+        return 2
+    print("GitHub repository : %s" % (repo or "not set   (%s github USER/REPO)" % CMD))
+    print("GitHub token      : %s" % ("saved (not shown)" if tok else "not set   (%s publish token)" % CMD))
+    st = PB.last_status()
+    if st:
+        print("Last time         : %s - %s" % (time.strftime("%Y-%m-%d %H:%M", time.localtime(st.get("t", 0))), ("OK: " if st.get("ok") else "NOT published: ") + str(st.get("msg"))))
+    if repo:
+        rem = PB.read_remote(repo, tok)
+        if rem is None:
+            print("On GitHub now     : (could not read server.json of %s)" % repo)
+        else:
+            print("On GitHub now     : servers = %s   web = %s   (the apps read this)" % (", ".join(rem.get("servers") or []) or "-", rem.get("web") or "-"))
+    d = read_pid()
+    print("This server now   : %s" % (d.get("url") if d and d.get("url") else ("running, no public address" if d else "not running")))
+    return 0
+
+
 def cmd_status():
     d = read_pid()
     if not d:
@@ -1910,21 +2013,44 @@ def cmd_start(o):
     tproc, turl = (None, "")
     wproc, wurl = (None, "")
     wl = cfg.get("weblink") or {}
-    if wl.get("url"):                                        # a SEPARATE web address: own tunnel (ngrok: a second account; Cloudflare: the same tunnel can carry it), or your own proxy
-        if o["tunnel"] and wl["mode"] == "ngrok":
-            wproc, wurl = start_tunnel(cfg["port"], app, wl, primary=False)
+    jobs = {}                                                # the tunnels start at the same time (a quick address needs a few seconds each)
+    if wl.get("url") or wl.get("mode") == "quick":           # a SEPARATE web address: own tunnel (ngrok: a second account; quick: a second quick address; Cloudflare: the same tunnel can carry it), or your own proxy
+        if o["tunnel"] and wl["mode"] in ("ngrok", "quick"):
+            jobs["web"] = (wl, False)
         elif o["tunnel"] and wl["mode"] == "cloudflare" and wl.get("token"):
-            wproc, wurl = start_tunnel(cfg["port"], app, wl, primary=False)
+            jobs["web"] = (wl, False)
         else:
-            wurl = wl["url"]                                 # cloudflare without its own token: a second hostname of the SAME tunnel; own: your proxy
+            wurl = wl.get("url", "")                         # cloudflare without its own token: a second hostname of the SAME tunnel; own: your proxy
     if o["tunnel"]:
-        tproc, turl = start_tunnel(cfg["port"], app, cfg.get("link"))
+        jobs["srv"] = (cfg.get("link"), True)
     elif app.public_url:
         turl = app.public_url
+    found = {}
+
+    def _go(name, link, primary):
+        found[name] = start_tunnel(cfg["port"], app, link, primary=primary)
+    ths = [threading.Thread(target=_go, args=(n,) + jb, name="tunnel-" + n, daemon=True) for n, jb in jobs.items()]
+    for t in ths:
+        t.start()
+    for t in ths:
+        t.join(75)
+    if "web" in found:
+        wproc, wurl = found["web"]
+    if "srv" in found:
+        tproc, turl = found["srv"]
+    if wl.get("mode") == "quick" and not wurl:               # the quick web address did not come up: one address serves everything, as before
+        app.web_url, app.web_host = "", ""
     write_pid(cfg["port"], host == "0.0.0.0", o["apk"], app.own_url(), t_start)       # now with the public address (the command  add  reads it)
     app.fleet.kick()                                         # tell the other server our (new) address
     app.fleet.poll_now(5.0)                                  # look once before the banner says "2 servers" or not
     banner(app, host, cfg["port"], cfg, turl, o["tunnel"], wurl)
+
+    def publish_kick():                                      # the (new) address -> server.json of the GitHub (in the background; tries again while the phone has no internet yet)
+        if app.public_url.startswith("https://") and app.publisher.configured():
+            return app.publisher.kick(app.public_url, app.web_url)
+        return False
+    if publish_kick():
+        log("GitHub: publishing the address ...")
     if woke:
         print(col("d", "  Wake lock is on: Android keeps the server alive while the screen is off."))
 
@@ -1938,6 +2064,7 @@ def cmd_start(o):
             log("config reload failed: %r" % (e,))
         app.fleet.sync_file()
         app.fleet.kick()
+        publish_kick()                                       # "rofpalys server N publish now / token"
     try:
         signal.signal(signal.SIGTERM, stop)
         if hasattr(signal, "SIGUSR2"):
@@ -2059,6 +2186,8 @@ def main(argv=None):
         return cmd_remove(o)
     if cmd == "github":
         return cmd_github(o)
+    if cmd == "publish":
+        return cmd_publish(o)
     if cmd == "status":
         return cmd_status()
     if cmd == "stop":

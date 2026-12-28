@@ -4,6 +4,28 @@ All notable changes of the Rofpalys apps and of the Rofpalys that ships with the
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH` and the number in [`VERSION`](VERSION) is the number of the Release.
 Each Release on GitHub shows the section of its own version below (the workflow fills it in from this file).
 
+## [5.20.3] - 2026-12-28 - A new Cloudflare address at every start, and the apps find it by themselves
+
+### Added
+- **`rofpalys server N publish`:** every time the server starts, it writes its address (and the web address) into **`server.json` of your GitHub repository** (a commit through the GitHub API with a token that you type on the phone: *Contents = Read and write* for that one repository, kept in a file only you can read, never printed). `publish`, `publish token`, `publish now`, `publish off`. The commit says `[skip ci]` and the workflow ignores `server.json`, so nothing is built again.
+- **`rofpalys server N link web quick`:** a second Cloudflare quick tunnel for the web page, so the apps (SERVER address) and browsers (WEB address) have **two different addresses** without an account or a domain. Both tunnels start at the same time.
+- **The apps read the newest address from GitHub** (only the name of the repository is built in: `RofpalysDefaults.repo`, written by `tools/sync_shell.py`): when they open and again every few seconds while no server answers. All known addresses are asked at the same time. **No server answers → "Sorry, the server is not connected." with the button Update**: it asks GitHub again (the raw file and the API, the newer wins). An address that the person typed is never replaced; only `https://` addresses of the file are used.
+
+### Changed
+- `link web quick` now means "a second quick address" (before it removed the web address; use `link web off` for that).
+- The built-in fixed address list in `server.json` is empty now (the ngrok addresses of 5.20.1 / 5.20.2 are not used while the server runs on Cloudflare); fixed addresses still work (`link ngrok|cloudflare|own`) and are published too.
+- The Indonesian guide `docs/PASANG.id.md` is for Cloudflare + GitHub (the old ngrok download address `bin.equinox.io` could not be reached any more).
+- The Android and Windows apps changed (first screen): a new APK / Windows zip is needed; the server and the web page also update through the in-app Update.
+
+### Fixed
+- A line of cloudflared's own log that names `https://api.trycloudflare.com` could have been taken for the address of the tunnel; it is skipped now.
+- The workflow checks that the GitHub repository (where the apps look for the address) is inside the APK.
+
+### Notes
+- Quick Cloudflare addresses have no guarantee from Cloudflare (for trying out). `server.json` is public: whoever can write to the repository decides where the apps connect - use 2FA and a token that only has *Contents* of this repository.
+- Tested with a fake cloudflared + a fake GitHub API (publish, restart with new addresses, wrong token, address roles) and the app logic in a browser; **not** with the real Cloudflare, the real GitHub write or a real phone.
+- A new APK is signed with a throw-away key until a signing key is added (docs/SETUP.md): remove the old app first, then install the new one.
+
 ## [5.20.2] - 2026-12-27 - The server address is really inside the Android app
 
 ### Fixed

@@ -36,7 +36,7 @@ import (
 //go:embed shell/*
 var shellFiles embed.FS
 
-// set by the build:  -ldflags "-X main.version=5.20.2"
+// set by the build:  -ldflags "-X main.version=5.20.3"
 var version = "dev"
 
 var langs = map[string]bool{"en": true, "id": true, "zh": true, "de": true, "ja": true, "ru": true}
