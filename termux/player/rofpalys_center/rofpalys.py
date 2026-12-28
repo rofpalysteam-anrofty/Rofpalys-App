@@ -433,7 +433,7 @@ PROJ_MANIFEST = {
         'android/build_apk.py': (11507, '16ff75fa070f31ce'),
         'android/gradle.properties': (107, 'fd3dc84bf51d1748'),
         'android/settings.gradle': (325, 'bd4cd6be72b642ac'),
-        'docs/PASANG.id.md': (7735, '840678fcfab8e020'),
+        'docs/PASANG.id.md': (7904, '7812043a76285886'),
         'docs/SERVERS.md': (21508, 'e0918176f6c5a309'),
         'docs/SETUP.md': (4596, 'e01ec15a6ccd6612'),
         'docs/logo.png': (35450, '29c81ec54c69ccb5'),

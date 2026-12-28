@@ -45,6 +45,7 @@ Token ini yang mengizinkan server menulis alamat barunya ke `server.json`. Buat 
 ## 4. Hubungkan (sekali saja)
 
 ```sh
+rofpalys server 1 link quick                                      # alamat SERVER = alamat Cloudflare sementara (menghapus alamat ngrok tetap yang dulu sempat disimpan)
 rofpalys server 1 link web quick                                  # alamat WEB terpisah dari alamat SERVER (dua alamat Cloudflare)
 rofpalys server 1 github rofpalysteam-anrofty/Rofpalys-App        # repo tempat alamat ditulis (dan tempat tombol Update server)
 rofpalys server 1 publish token                                   # tempel token dari langkah 3 (tidak tampil di layar)
