@@ -1,6 +1,10 @@
 {
-  "servers": [],
+  "servers": [
+    "https://disable-bias-document-input.trycloudflare.com"
+  ],
   "repo": "rofpalysteam-anrofty/Rofpalys-App",
-  "web": "",
-  "note": "The address(es) of the Rofpalys server(s). The servers write \"server_1\" / \"server_2\" / \"servers\" / \"web\" / \"updated_N\" here by themselves at every start (rofpalys server 1 publish); the Android and Windows apps read this file to find the server (they only have the name of this repository built in, \"repo\"), so a new Cloudflare address needs no new APK. \"servers\" may also hold fixed addresses (phone A first, phone B second, at most 4); they are built into the apps as a fallback. Do not put anything secret in this file: it is public. See docs/SERVERS.md."
+  "web": "https://jewellery-loans-cashiers-margaret.trycloudflare.com",
+  "note": "The address(es) of the Rofpalys server(s). The servers write \"server_1\" / \"server_2\" / \"servers\" / \"web\" / \"updated_N\" here by themselves (rofpalys server 1 publish); the Android and Windows apps read this file to find the server. \"repo\" = this repository (the apps look here). Do not put anything secret in this file: it is public.",
+  "server_1": "https://disable-bias-document-input.trycloudflare.com",
+  "updated_1": "2026-12-29T11:17:09Z"
 }
