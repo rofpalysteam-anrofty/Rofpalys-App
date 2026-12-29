@@ -114,6 +114,7 @@ Every version has its own Release with notes and the files. The full history is 
 
 | Version | Date | What is new |
 |---|---|---|
+| [**5.20.4**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.4) | 2026-12-29 | When GitHub refuses the server's address, the log shows GitHub's own reason; new `publish check` shows whose token it is and whether it may write (apps unchanged) |
 | [**5.20.3**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.3) | 2026-12-28 | Cloudflare quick addresses: the server writes its new address into `server.json` of GitHub at every start, the apps read it (button **Update**), no new APK per restart |
 | [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | The built-in server address is really inside the Android app (5.20.1 had it only in the Windows app); the build checks it |
 | [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | The owner's fixed server address is built into the Android and Windows apps; web address; Indonesian setup guide |

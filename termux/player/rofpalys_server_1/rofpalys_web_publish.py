@@ -10,6 +10,7 @@ Nothing is rebuilt: the APK is built once, it only knows WHERE to look (the repo
     rofpalys server N github USER/REPO     which repository (the same one as for the download buttons and the in-app Update)
     rofpalys server N publish token        the GitHub token that may write to it - YOU type it in Termux (not shown, kept in a file that only you can read)
     rofpalys server N publish              what is set up, what was published last, what GitHub shows now
+    rofpalys server N publish check        look at the token (nothing is changed): whose it is, may it write there - and if not, why (GitHub's own words)
     rofpalys server N publish now          publish the address of the running server again (after a bad network / after the token was set)
     rofpalys server N publish off          forget the token (nothing is published any more)
 
@@ -112,25 +113,66 @@ def clear_token():
 
 
 def _call(method, url, token, body=None, timeout=25):
-    """-> (http status, parsed json or None). status 0 = no answer (network). The token only goes in the Authorization header."""
+    """-> (http status, parsed json or None, response headers (lower case names)). status 0 = no answer (network). The token only goes in the Authorization header."""
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, method=method, headers={
         "User-Agent": UA, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
         "Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    hdr = {}
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw, code = r.read(2 << 20), r.status
+            hdr = {k.lower(): v for k, v in r.headers.items()}
     except urllib.error.HTTPError as e:
         try:
             raw, code = e.read(1 << 20), e.code
         except Exception:
             raw, code = b"", e.code
+        try:
+            hdr = {k.lower(): v for k, v in e.headers.items()}
+        except Exception:
+            hdr = {}
     except (urllib.error.URLError, OSError, ValueError):
-        return 0, None
+        return 0, None, {}
     try:
-        return code, json.loads(raw.decode("utf-8")) if raw else None
+        return code, json.loads(raw.decode("utf-8")) if raw else None, hdr
     except (ValueError, UnicodeDecodeError):
-        return code, None
+        return code, None, hdr
+
+
+def gh_message(res):
+    """GitHub's own reason (the field "message" of its answer), one short line - public text, it never holds the token."""
+    m = res.get("message") if isinstance(res, dict) else ""
+    return "".join(c if c.isprintable() else " " for c in re.sub(r"\s+", " ", str(m or "")))[:160].strip()
+
+
+def is_limit(st, res, hdr):
+    """True when GitHub says "too many requests" (wait and try again) - not when it says "you may not"."""
+    if st == 429:
+        return True
+    if st != 403:
+        return False
+    m = gh_message(res).lower()
+    return hdr.get("x-ratelimit-remaining") == "0" or "retry-after" in hdr or "rate limit" in m or "abuse" in m
+
+
+def explain(st, res, hdr, repo, role):
+    """An HTTP answer that is not a success -> (what to tell the owner, whether trying again later can help)."""
+    msg = gh_message(res)
+    if st == 0:
+        return "no answer from GitHub (no internet?)", True
+    if is_limit(st, res, hdr):
+        return "GitHub is limiting the requests for now (%s) - it tries again by itself" % (msg or "HTTP %d" % st), True
+    if st >= 500:
+        return "GitHub has a problem now (HTTP %d)" % st, True
+    if st == 401:
+        return "GitHub does not accept the token (wrong, expired or revoked): make a new one and run  rofpalys server %d publish token" % role, False
+    if st == 403:
+        return ("GitHub refuses the write to %s: \"%s\" - this token has no permission to write there. "
+                "Look why:  rofpalys server %d publish check" % (repo, msg or "no reason given", role)), False
+    if st == 404:
+        return "GitHub does not find %s (is the name right? does the token have access to that repository?)  Look why:  rofpalys server %d publish check" % (repo, role), False
+    return "GitHub answered HTTP %d%s" % (st, (": " + msg) if msg else ""), False
 
 
 def _now():
@@ -156,20 +198,17 @@ def _same(a, b):
     return all((a or {}).get(k) == (b or {}).get(k) for k in keys)
 
 
-def publish(repo, token, role, server_url, web_url=""):
-    """Write the address into server.json of the repository.  -> (ok, text)  (text = what to tell the owner)"""
+def publish_full(repo, token, role, server_url, web_url=""):
+    """Write the address into server.json of the repository.  -> (ok, text, retry)  (text = what to tell the owner; retry = trying later can help)"""
     if not REPO_RE.match(repo or ""):
-        return False, "No GitHub repository is set:  rofpalys server %d github USER/REPO" % role
+        return False, "No GitHub repository is set:  rofpalys server %d github USER/REPO" % role, False
     if not token:
-        return False, "No GitHub token yet:  rofpalys server %d publish token" % role
+        return False, "No GitHub token yet:  rofpalys server %d publish token" % role, False
     if not URL_RE.match(server_url or ""):
-        return False, "The server has no public https address yet (start it with --tunnel)."
+        return False, "The server has no public https address yet (start it with --tunnel).", False
     url = "%s/repos/%s/contents/%s" % (api_base(), repo, FILE)
-    why = {401: "GitHub does not accept the token (wrong, expired or revoked): make a new one and run  rofpalys server %d publish token" % role,
-           403: "GitHub refuses: the token may not write to %s (Contents must be 'Read and write' for that repository), or GitHub is limiting requests - try again later" % repo,
-           404: "GitHub does not find %s (is the name right? does the token have access to that repository?)" % repo}
     for _ in range(3):                                       # a conflict (somebody changed the file between our look and our write): look again
-        st, cur = _call("GET", url, token)
+        st, cur, hdr = _call("GET", url, token)
         sha, existing = None, {}
         if st == 200 and isinstance(cur, dict):
             sha = cur.get("sha")
@@ -179,34 +218,94 @@ def publish(repo, token, role, server_url, web_url=""):
                 existing = {}                                # the file is broken: it is written new
         elif st == 404:
             pass                                             # no file yet: it is made below (when the repository itself is not found, the write says so)
-        elif st == 0:
-            return False, "no answer from GitHub (no internet?)"
-        elif st >= 500:
-            return False, "GitHub has a problem now (HTTP %d)" % st
-        elif st in why:
-            return False, why[st]
         else:
-            return False, "GitHub answered HTTP %d" % st
+            txt, retry = explain(st, cur, hdr, repo, role)
+            return False, txt, retry
         new = merge(existing, role, server_url, web_url)
         new.setdefault("repo", repo)
         if sha and _same(existing, new):
-            return True, "already up to date (%s)" % server_url
+            return True, "already up to date (%s)" % server_url, False
         body = {"message": "server %d address: %s [skip ci]" % (role, server_url.split("//", 1)[1]),
                 "content": base64.b64encode((json.dumps(new, indent=2, ensure_ascii=False) + "\n").encode("utf-8")).decode("ascii")}
         if sha:
             body["sha"] = sha
-        st, res = _call("PUT", url, token, body)
+        st, res, hdr = _call("PUT", url, token, body)
         if st in (200, 201):
-            return True, "published in %s/%s: %s" % (repo, FILE, server_url)
+            return True, "published in %s/%s: %s" % (repo, FILE, server_url), False
         if st in (409, 422):
             time.sleep(1.0)
             continue
-        if st == 0:
-            return False, "no answer from GitHub (no internet?)"
-        if st in why:
-            return False, why[st]
-        return False, "GitHub answered HTTP %d%s" % (st, (": " + str(res.get("message"))[:120]) if isinstance(res, dict) and res.get("message") else "")
-    return False, "GitHub kept refusing the write (conflict): try again with  rofpalys server %d publish now" % role
+        txt, retry = explain(st, res, hdr, repo, role)
+        return False, txt, retry
+    return False, "GitHub kept refusing the write (conflict): try again with  rofpalys server %d publish now" % role, True
+
+
+def publish(repo, token, role, server_url, web_url=""):
+    """-> (ok, text)"""
+    return publish_full(repo, token, role, server_url, web_url)[:2]
+
+
+def check(repo, token, role):
+    """Look at the token WITHOUT changing anything: whose is it, may it write to the repository, and if not - why.  -> (ok, [lines])
+    The write permission is tried with a write that GitHub must refuse in any case (a wrong file version number): permission is checked
+    first, so "conflict" (409) means "you may write" and "forbidden" (403) means "you may not". Nothing is changed in the repository."""
+    out = []
+    if not REPO_RE.match(repo or ""):
+        return False, ["No GitHub repository is set:  rofpalys server %d github USER/REPO" % role]
+    if not token:
+        return False, ["No GitHub token yet:  rofpalys server %d publish token" % role]
+    base = api_base()
+    kind = "fine-grained token" if token.startswith("github_pat_") else "classic token" if token.startswith(("ghp_", "gho_")) else "token"
+    out.append("Token            : %s (saved; never shown)" % kind)
+    st, me, hdr = _call("GET", base + "/user", token)
+    if st == 0:
+        return False, out + ["No answer from GitHub (no internet?)"]
+    if st == 401:
+        return False, out + ["GitHub does not accept the token (wrong, expired or revoked): make a new one and run  rofpalys server %d publish token" % role]
+    login = str(me.get("login") or "") if st == 200 and isinstance(me, dict) else ""
+    out.append("GitHub account   : %s" % (login or "(not readable: HTTP %d)" % st))
+    scopes = hdr.get("x-oauth-scopes")                       # only classic tokens have this
+    owner = repo.split("/")[0]
+    st, rp, _ = _call("GET", "%s/repos/%s" % (base, repo), token)
+    if st == 404:
+        return False, out + ["Repository       : %s is not found (wrong name, or the token has no access to it)" % repo,
+                             "What to do       : check the name (rofpalys server %d github USER/REPO) and the token's 'Repository access'." % role]
+    if st != 200 or not isinstance(rp, dict):
+        txt, _r = explain(st, rp, {}, repo, role)
+        return False, out + ["Repository       : " + txt]
+    owner = str((rp.get("owner") or {}).get("login") or owner)
+    out.append("Repository       : %s (%s, owner %s)" % (repo, "private" if rp.get("private") else "public", owner))
+    st, cur, _ = _call("GET", "%s/repos/%s/contents/%s" % (base, repo, FILE), token)
+    if not (st == 200 and isinstance(cur, dict) and cur.get("sha") and cur.get("content")):
+        out.append("Write access     : not tried (there is no %s in the repository yet - the first publish makes it)" % FILE)
+        return True, out
+    body = {"message": "Rofpalys permission check (nothing is written)", "content": str(cur.get("content")).replace("\n", ""), "sha": "0" * 40}
+    st, res, h = _call("PUT", "%s/repos/%s/contents/%s" % (base, repo, FILE), token, body)
+    if st in (200, 201, 409, 422):
+        out.append("Write access     : YES - %s may write to %s. Start the server with --tunnel, or:  rofpalys server %d publish now" % (login or "this token", repo, role))
+        return True, out
+    if st == 0:
+        return False, out + ["Write access     : no answer from GitHub (no internet?)"]
+    if is_limit(st, res, h) or st >= 500 or st not in (401, 403):
+        txt, _r = explain(st, res, h, repo, role)
+        return False, out + ["Write access     : not known - " + txt]
+    out.append("Write access     : NO - GitHub says: \"%s\" (HTTP %d)" % (gh_message(res) or "no reason given", st))
+    need = h.get("x-accepted-github-permissions")
+    if need:
+        out.append("GitHub needs     : %s" % need[:120])
+    if login and owner and login.lower() != owner.lower():
+        out += ["What to do       : this token belongs to the GitHub account '%s', but the repository belongs to '%s'." % (login, owner),
+                "                   Make the token while you are logged in to GitHub as '%s' (or give '%s' Write access to the repository)." % (owner, login)]
+    elif kind == "classic token":
+        out += ["What to do       : a classic token needs the scope 'repo'%s." % ((" (this one has: %s)" % (scopes or "none")) if scopes is not None else ""),
+                "                   Or make a fine-grained token (see below) - it is safer."]
+    else:
+        out += ["What to do       : open the token on GitHub (Settings > Developer settings > Personal access tokens > Fine-grained tokens) and check:",
+                "                   - Resource owner = %s" % (owner or "your account"),
+                "                   - Repository access = 'Only select repositories' + %s   (NOT 'Public repositories (read-only)')" % repo.split("/", 1)[1],
+                "                   - Permissions > Repository permissions > Contents = Read and write",
+                "                   (when a token cannot be changed: make a new one, then  rofpalys server %d publish token )" % role]
+    return False, out
 
 
 def read_remote(repo, token=""):
@@ -283,10 +382,10 @@ class Publisher:
                         tries = 0
                         continue
                 repo, tok = self.repo_fn(), get_token()
-                ok, msg = publish(repo, tok, self.role, job[0], job[1])
+                ok, msg, retry = publish_full(repo, tok, self.role, job[0], job[1])
                 _save_status({"t": int(time.time()), "ok": ok, "msg": msg, "repo": repo, "server": job[0], "web": job[1]})
                 self.log(("GitHub: " if ok else "GitHub: NOT published - ") + msg)
-                retry = (not ok) and (msg.startswith("no answer") or msg.startswith("GitHub has a problem") or "limiting" in msg)
+                retry = retry and not ok
                 with self.lock:
                     if gen != self.gen:
                         tries = 0

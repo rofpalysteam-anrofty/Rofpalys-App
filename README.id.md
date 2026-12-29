@@ -111,6 +111,7 @@ Setiap versi punya Release sendiri dengan catatan dan file-nya. Riwayat lengkap 
 
 | Versi | Tanggal | Yang baru |
 |---|---|---|
+| [**5.20.4**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.4) | 2026-12-29 | Kalau GitHub menolak alamat server, log menampilkan alasan asli GitHub; perintah baru `publish check` menunjukkan token milik siapa dan boleh menulis atau tidak (app tidak berubah) |
 | [**5.20.3**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.3) | 2026-12-28 | Alamat sementara Cloudflare: server menulis alamat barunya ke `server.json` di GitHub setiap dinyalakan, app membacanya (tombol **Update**), tanpa APK baru tiap restart |
 | [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | Alamat server tertanam benar-benar ada di aplikasi Android (5.20.1 hanya di aplikasi Windows); build memeriksanya |
 | [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | Alamat server tetap milik pemilik tertanam di aplikasi Android dan Windows; alamat web; panduan pasang bahasa Indonesia |

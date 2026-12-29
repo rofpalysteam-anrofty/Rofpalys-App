@@ -4,6 +4,20 @@ All notable changes of the Rofpalys apps and of the Rofpalys that ships with the
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH` and the number in [`VERSION`](VERSION) is the number of the Release.
 Each Release on GitHub shows the section of its own version below (the workflow fills it in from this file).
 
+## [5.20.4] - 2026-12-29 - When GitHub says no, the server says why (`publish check`)
+
+### Added
+- **`rofpalys server N publish check`:** looks at the GitHub token without changing anything: which account it belongs to, the repository, and **whether it may write** (and if not: GitHub's own reason and what to change in the token). The write permission is tried with a request that GitHub must refuse in any case (a wrong file version): *409* means "may write", *403* means "may not".
+
+### Changed
+- The line `GitHub: NOT published - ...` now holds **GitHub's own message** (for example "Resource not accessible by personal access token") instead of a guess.
+- A write that GitHub refuses for a missing permission (HTTP 403) is tried **once**; before, every 403 was tried again for about 7 minutes. Only "too many requests" (rate limit), GitHub problems (5xx) and a missing network are tried again.
+- `publish token` tells you to run `publish check` right after.
+
+### Notes
+- The Android and Windows apps are **the same as in 5.20.3** (nothing in the first screen changed): an installed 5.20.3 APK keeps working, no new APK is needed. The server updates with `rofpalys server 1 update` or the new zip.
+- Tested with a fake GitHub API (write allowed / read-only token / token of another account / rate limit / bad token / repository not found) and a fake cloudflared; the real GitHub answer to the permission test request is documented behaviour but **not** tried here.
+
 ## [5.20.3] - 2026-12-28 - A new Cloudflare address at every start, and the apps find it by themselves
 
 ### Added

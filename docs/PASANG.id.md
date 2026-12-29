@@ -49,7 +49,15 @@ rofpalys server 1 link quick                                      # alamat SERVE
 rofpalys server 1 link web quick                                  # alamat WEB terpisah dari alamat SERVER (dua alamat Cloudflare)
 rofpalys server 1 github rofpalysteam-anrofty/Rofpalys-App        # repo tempat alamat ditulis (dan tempat tombol Update server)
 rofpalys server 1 publish token                                   # tempel token dari langkah 3 (tidak tampil di layar)
+rofpalys server 1 publish check                                   # cek token (tidak mengubah apa pun di GitHub): milik akun mana, boleh menulis atau tidak
 ```
+
+`publish check` harus menampilkan `Write access     : YES`. Kalau `NO`, GitHub sendiri menuliskan alasannya, dan di bawahnya ada apa yang harus diperbaiki, misalnya:
+- *token milik akun lain* → buat token saat login ke akun GitHub pemilik repo (`rofpalysteam-anrofty`);
+- *Repository access* di token belum memilih **Rofpalys-App** (atau masih "Public repositories (read-only)");
+- *Contents* belum **Read and write**.
+
+Kalau token tidak bisa diubah, buat token baru, lalu ulangi `publish token` dan `publish check`.
 
 ## 5. Nyalakan
 
@@ -66,7 +74,8 @@ Di banner harus tertulis:
 Beberapa detik kemudian muncul baris `GitHub: published in rofpalysteam-anrofty/Rofpalys-App/server.json: https://...`.
 Cek kapan saja: `rofpalys server 1 publish` (menampilkan repo, token, hasil terakhir, dan isi `server.json` di GitHub sekarang).
 
-Kalau muncul `GitHub: NOT published - ...`, pesannya menjelaskan sebabnya (token salah / kedaluwarsa, izin Contents belum "Read and write", nama repo salah, tidak ada internet).
+Kalau muncul `GitHub: NOT published - ...`, pesannya menjelaskan sebabnya dengan kata-kata GitHub sendiri (token salah / kedaluwarsa, tidak boleh menulis, nama repo salah, tidak ada internet).
+Untuk "tidak boleh menulis" jalankan `rofpalys server 1 publish check`. Server tidak mengulang-ulang permintaan yang ditolak karena izin; kalau GitHub membatasi jumlah permintaan, server menunggu dan mencoba lagi sendiri.
 Perbaiki, lalu `rofpalys server 1 publish now` (tidak perlu menghidupkan ulang server).
 
 Di latar belakang: `rofpalys server 1 --tunnel --daemon` (`rofpalys server 1 status` / `rofpalys server 1 stop`).

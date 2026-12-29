@@ -39,7 +39,7 @@ jobs:
       - id: v
         run: |
           v="$(tr -d ' \r\n' < VERSION)"
-          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.3"; exit 1; }
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.4"; exit 1; }
           echo "v=$v" >> "$GITHUB_OUTPUT"
 
   apk:
@@ -166,7 +166,7 @@ jobs:
           cat NOTES.md
 
       # A Release that GitHub has locked ("immutable releases") can never get other files. A push that does not change VERSION (a README fix, say) then must not fail the build:
-      # the files stay as they are and the log says so. To publish new files: change the number in VERSION (5.20.3 -> 5.20.3) and push.
+      # the files stay as they are and the log says so. To publish new files: change the number in VERSION (5.20.3 -> 5.20.4) and push.
       - name: Is this version already a locked Release?
         id: locked
         env:

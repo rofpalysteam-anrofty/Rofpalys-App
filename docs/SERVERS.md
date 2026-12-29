@@ -17,7 +17,7 @@ rofpalys server 1 add ADDRESS-OF-B KEY-OF-B        two phones: tell this one whe
 rofpalys server 1 link ngrok|cloudflare|own ...    a FIXED public address for the APPS (the same after off and on again)
 rofpalys server 1 link web ngrok|cloudflare|own ...    a SEPARATE fixed address for the WEB PAGE (browsers); "link web off" removes it
 rofpalys server 1 link web quick                   a SEPARATE QUICK address for the web page (a second Cloudflare tunnel, new at every start)
-rofpalys server 1 publish [token|now|off]          write the NEW address of every start into server.json of your GitHub, so the apps find it again
+rofpalys server 1 publish [token|check|now|off]    write the NEW address of every start into server.json of your GitHub, so the apps find it again
 rofpalys server 1 notify email [YOU@gmail.com]     the Gmail that sends the mails (notice, recovery code, "account deleted"); no address = rofpalysteam@gmail.com (and: notify sms on)
 rofpalys server 1 github USER/REPO                 where your apps are built (the download buttons) and where "Update" loads the newest files from
 rofpalys server 1 update [check]                   load the newest files of that GitHub into this server (the same as Settings > About > Update in the app)
@@ -102,6 +102,7 @@ rofpalys server 1 link web quick                                  # a second qui
 rofpalys server 1 github USER/REPO                                # which repository (also used by the download buttons and the in-app Update)
 rofpalys server 1 publish token                                   # the GitHub token that may write to it - typed hidden on the phone, never in a chat
 rofpalys server 1 --tunnel                                        # at every start:  GitHub: published in USER/REPO/server.json: https://....trycloudflare.com
+rofpalys server 1 publish check                                   # look at the token (nothing is changed): whose is it, may it write there - and if not, why (GitHub's own words)
 rofpalys server 1 publish                                         # what is set up, what was published last, what GitHub shows now
 rofpalys server 1 publish now                                     # publish again (bad network at the start, or the token was set afterwards)
 ```
@@ -115,6 +116,9 @@ rofpalys server 1 publish now                                     # publish agai
   All known addresses are asked at the same time; GitHub's address is tried first. **No server answers → "Sorry, the server is not connected." with the button Update**: it asks GitHub again (raw *and* the API, the newer one wins);
   without a press the app asks again every few seconds. An app that is already open when the server goes away shows the same screen after a few seconds, and moves to the new address by itself.
   An address that the person **typed** is never replaced by GitHub ("Use the built-in server" gives it back). Only `https://` addresses of the file are used.
+* **`publish check`:** shows the account the token belongs to, the repository, and whether the token may write. The write is tried with a request that GitHub must refuse in any case (a wrong file version number;
+  GitHub checks the permission first): *conflict* means "you may write", *forbidden* means "you may not", and GitHub's own message is shown. Nothing in the repository is changed. A write that GitHub refuses
+  for a missing permission (HTTP 403) is tried **once** and the log shows GitHub's words; only "too many requests" and network problems are tried again.
 * **Trust:** `server.json` is public, and **whoever can write to the repository decides where the apps connect**. Use 2FA, give the token only Contents of this one repository.
 * Each start is one commit on `main` made by the token's account. Before you `git push` from a computer run `git pull --rebase`.
 * **Honest:** quick tunnels have no guarantee from Cloudflare (for trying out; 200 simultaneous requests, no server-sent events). Tested with a fake `cloudflared` and a fake GitHub API (the publish, the address roles, the restart, a wrong token) and with the app logic in a browser

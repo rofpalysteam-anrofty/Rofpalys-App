@@ -15,7 +15,7 @@ the same idea as Spotify Web, only the "server" is your own phone and the songs 
     rofpalys server 1 key [new]   the link key of THIS server (the other phone needs it once) / make a new one
     rofpalys server 1 servers     the two servers and whether they see each other        |  remove: forget the other server
     rofpalys server 1 github USER/REPO   your GitHub: the download buttons of the web page go to its releases (the apps are built there)
-    rofpalys server 1 publish ... the NEW address of every start goes into server.json of your GitHub by itself; the apps read it and find the server again: token | now | off
+    rofpalys server 1 publish ... the NEW address of every start goes into server.json of your GitHub by itself; the apps read it and find the server again: token | check | now | off
     rofpalys server 1 notify ...  the message "your account is now connected to this Gmail / phone number" (e-mail through your Gmail, SMS through this phone)
     rofpalys server 1 account list | add | reset | delete    the accounts (the owner makes / resets / removes them)
     rofpalys server 1 users ...   the private register "User account" (e-mail / phone, name, IP, time of sign-up), locked with 3 passwords: setup | list | show | delete | passwords
@@ -90,9 +90,9 @@ import rofpalys_web_vault as VT                              # noqa: E402
 import rofpalys_web_stream as ST                             # noqa: E402
 
 try:
-    VERSION = os.environ.get("ROFPALYS_VERSION") or "5.20.3"
+    VERSION = os.environ.get("ROFPALYS_VERSION") or "5.20.4"
 except Exception:                                            # pragma: no cover
-    VERSION = "5.20.3"
+    VERSION = "5.20.4"
 ID_RE = re.compile(r"^[0-9a-f]{12}$")
 CMD = RL.COMMAND                                             # "rofpalys server 1" / "rofpalys server 2": what the texts tell the owner to type
 MAX_BODY = 64 * 1024
@@ -1836,7 +1836,7 @@ def cmd_github(o):
 
 
 def cmd_publish(o):
-    """rofpalys server N publish [token | now | off]   the address of this server -> server.json of your GitHub (the apps read it)"""
+    """rofpalys server N publish [token | check | now | off]   the address of this server -> server.json of your GitHub (the apps read it)"""
     cfg = CF.load()
     rest = o["rest"]
     sub = rest[0].lower() if rest else "status"
@@ -1858,13 +1858,22 @@ def cmd_publish(o):
         if not repo:
             print("Next: your repository:   %s github USER/REPO" % CMD)
         else:
-            print("The repository is %s. Start the server with --tunnel: its address is published by itself." % repo)
+            print("The repository is %s. Does GitHub let this token write there? Look:  %s publish check" % (repo, CMD))
+            print("Then start the server with --tunnel: its address is published by itself.")
         _kick_running()                                      # a running server publishes at once
         return 0
     if sub in ("off", "forget", "clear"):
         print("Token removed: nothing is published any more." if PB.clear_token() else "There was no token.")
         return 0
     tok = PB.get_token()
+    if sub == "check":
+        if not repo or not tok:
+            print("Not ready:%s%s" % ("  no repository (%s github USER/REPO)" % CMD if not repo else "", "  no token (%s publish token)" % CMD if not tok else ""))
+            return 1
+        print("Looking at the token (nothing is changed on GitHub) ...")
+        ok, lines = PB.check(repo, tok, RL.ROLE)
+        print("\n".join(lines))
+        return 0 if ok else 1
     if sub == "now":
         if not repo or not tok:
             print("Not ready:%s%s" % ("  no repository (%s github USER/REPO)" % CMD if not repo else "", "  no token (%s publish token)" % CMD if not tok else ""))
@@ -1887,7 +1896,7 @@ def cmd_publish(o):
         print("No answer yet (GitHub is slow?). Look in a minute:  %s publish" % CMD)
         return 1
     if sub not in ("status", "show"):
-        print("usage:  %s publish [token | now | off]" % CMD)
+        print("usage:  %s publish [token | check | now | off]" % CMD)
         return 2
     print("GitHub repository : %s" % (repo or "not set   (%s github USER/REPO)" % CMD))
     print("GitHub token      : %s" % ("saved (not shown)" if tok else "not set   (%s publish token)" % CMD))
