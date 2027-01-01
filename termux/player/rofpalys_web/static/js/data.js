@@ -106,7 +106,7 @@
   const P = RW.profile = {
     data: { favorites: [], playlists: [], recents: [], plays: {}, settings: {}, listen: { total: 0, days: {} } }, favSet: new Set(), loaded: false,
   };
-  const DEFAULT_SETTINGS = { lang: '', theme: 'aurora', quality: 'orig', accent: 'auto', vis: 'bars', volume: 0.85, eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], eqon: false, crossfade: 0, share: true, motion: true, shuffle: false, repeat: 'off', lyrics_size: 'm', lyrics_tr: '', lyrics_tr_ok: false };
+  const DEFAULT_SETTINGS = { lang: '', theme: 'laut', disc: true, quality: 'orig', accent: 'auto', vis: 'bars', volume: 0.85, eq: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], eqon: false, crossfade: 0, share: true, motion: true, shuffle: false, repeat: 'off', lyrics_size: 'm', lyrics_tr: '', lyrics_tr_ok: false };
 
   P.load = async function () {
     const r = await RW.api.get('/api/profile');

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rofpalys for Android - build Rofpalys.apk WITHOUT Gradle, with the plain Android SDK tools (works on a PC or on Termux).
 
-    python3 build_apk.py [--version 5.20.4] [--out FILE] [--android-jar PATH] [--keystore FILE] [--install]
+    python3 build_apk.py [--version 5.21.0] [--out FILE] [--android-jar PATH] [--keystore FILE] [--install]
 
 What it needs (the Android SDK "build-tools" + one platform, and a JDK 17+):
     aapt2  d8 (or dx)  zipalign (optional)  apksigner    javac  keytool        android.jar (platforms/android-34/android.jar or newer, >= 26)
@@ -101,7 +101,7 @@ def align_zip(src, dst):
 
 def main():
     ap = argparse.ArgumentParser(description="Build Rofpalys.apk")
-    ap.add_argument("--version", default="5.20.4")
+    ap.add_argument("--version", default="5.21.0")
     ap.add_argument("--out", default=os.path.expanduser("~/.config/rofpalys/web/apps/Rofpalys.apk"))
     ap.add_argument("--android-jar")
     ap.add_argument("--keystore", default=os.path.expanduser("~/.config/rofpalys/android/rofpalys-release.keystore"))

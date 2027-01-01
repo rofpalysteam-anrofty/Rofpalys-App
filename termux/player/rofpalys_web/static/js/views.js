@@ -49,15 +49,12 @@
 
   /** draw a list of items a few at a time, so a library with thousands of albums opens at once */
   function fillChunks(box, items, make, size, vctx) {
-    size = size || 48; let i = 0;
-    const step = () => {
-      if (i > 0 && (!box.isConnected || (vctx && vctx.destroyed))) return;
+    size = size || 48;
+    ui.progressive(box, items.length, (from, to) => {
       const frag = document.createDocumentFragment();
-      for (let n = 0; n < size && i < items.length; n++, i++) frag.appendChild(make(items[i], i));
-      box.appendChild(frag);
-      if (i < items.length) requestAnimationFrame(step);
-    };
-    step();
+      for (let i = from; i < to; i++) frag.appendChild(make(items[i], i));
+      return frag;
+    }, { chunk: size, step: size * 5, alive: () => box.isConnected && !(vctx && vctx.destroyed) });
     return box;
   }
 
@@ -346,18 +343,16 @@
       wrap.appendChild(head);
     }
     const list = o.limit ? songs.slice(0, o.limit) : songs;
-    const CH = 70;
-    const draw = from => {
+    // a long list (thousands of songs) is drawn a piece at a time: the first rows at once, the next ones when the person scrolls near the end
+    ui.progressive(wrap, list.length, (from, to) => {
       const frag = document.createDocumentFragment();
-      for (let i = from; i < Math.min(from + CH, list.length); i++) {
+      for (let i = from; i < to; i++) {
         const row = ui.songRow(list[i], { index: i, queue: ids, ctx: o.ctx, playlistId: o.playlistId, draggable: o.reorder, onMove: o.onMove, onChange: o.onChange, listIndex: i });
         if (o.decorate) o.decorate(row, list[i], i);
         frag.appendChild(row);
       }
-      wrap.appendChild(frag);
-      if (from + CH < list.length) requestAnimationFrame(() => { if (wrap.isConnected) draw(from + CH); });
-    };
-    draw(0);
+      return frag;
+    }, { chunk: 70 });
     if (o.reorder) touchReorder(wrap, o.onMove);
     return wrap;
   }

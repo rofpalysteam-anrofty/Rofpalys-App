@@ -10,6 +10,9 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -20,6 +23,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import org.json.JSONObject;
 
@@ -42,7 +46,12 @@ public class MainActivity extends Activity {
     static volatile MainActivity current;
 
     private WebView web;
+    private FrameLayout holder;                 // the WebView lives in this box, so it can be replaced when its process dies
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
+    private long goneAt = 0;                     // when the WebView process died last (two deaths in a minute: back to the start page)
+    private int goneCount = 0;
+    private long trimAt = 0;
     /** the address of the page that is shown now (kept from the UI thread; the JS bridge thread must not touch the WebView) */
     private volatile String pageUrl = "";
     volatile boolean playing = false;
@@ -56,12 +65,28 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         current = this;
         prefs = getSharedPreferences("rofpalys", MODE_PRIVATE);
+        holder = new FrameLayout(this);
+        holder.setBackgroundColor(0xFF0B2A30);
+        setContentView(holder);
+        buildWeb();
 
-        web = new WebView(this);
-        web.setBackgroundColor(0xFF0A0B0D);
-        setContentView(web);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);   // for the "now playing" notification
+        }
+        if (b != null) {
+            // Android made the screen again (it had closed it): go back to the page that was open. Only its address is kept - the WebView's own
+            // saved state can be huge, and a state that is too big for Android makes the app crash when it goes to the background.
+            String u = b.getString("url", "");
+            if (isServer(u)) { loadServer(u); return; }
+        }
+        handleIntent(getIntent());
+    }
 
-        WebSettings s = web.getSettings();
+    /** a new WebView with all its settings; the old one (if any) must have been removed before */
+    private void buildWeb() {
+        WebView w = new WebView(this);
+        w.setBackgroundColor(0xFF0B2A30);
+        WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);   // the next song must start by itself
@@ -76,11 +101,31 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " RofpalysApp/" + versionName() + " (android)");
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(web, false);
+        cm.setAcceptThirdPartyCookies(w, false);
+        w.addJavascriptInterface(new Bridge(), "RofpalysApp");
+        w.setWebChromeClient(new WebChromeClient());
+        w.setWebViewClient(client());
+        holder.removeAllViews();
+        holder.addView(w, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        web = w;
+        applyPriority();
+    }
 
-        web.addJavascriptInterface(new Bridge(), "RofpalysApp");
-        web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient() {
+    /**
+     * While music plays the page is the player: Android must not treat its process as "not visible, stop it first".
+     * (The default lowers the priority of a WebView that is not on the screen - and the sound ends when Android stops that process.)
+     */
+    private void applyPriority() {
+        if (web == null || Build.VERSION.SDK_INT < 26) return;
+        try {
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, !playing);
+        } catch (RuntimeException ignored) {
+            // an old WebView
+        }
+    }
+
+    private WebViewClient client() {
+        return new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
@@ -115,27 +160,68 @@ public class MainActivity extends Activity {
                 v.loadUrl(errBurst > 3 ? SHELL + "#change" : SHELL);
             }
 
+            /**
+             * Android stopped the process of the WebView (too little memory) or it crashed. That WebView is dead and must not be used again:
+             * it is thrown away and a new one is made, which opens the page again. (Before, the dead one was used - a frozen or empty screen.)
+             */
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                if (v == web) { loadShell(""); return true; }
-                return false;
+                boolean crashed = Build.VERSION.SDK_INT >= 26 && d != null && d.didCrash();
+                Problems.add("WebView process " + (crashed ? "crashed" : "was stopped by Android (memory)") + "; music was " + (playing ? "playing" : "not playing")
+                        + "; screen " + (visible ? "open" : "in the background"));
+                if (v != web) return true;                   // an old one that was already replaced
+                final String back = isServer(pageUrl) ? pageUrl : "";
+                playing = false;
+                long now = SystemClock.elapsedRealtime();
+                goneCount = now - goneAt < 60000 ? goneCount + 1 : 1;
+                goneAt = now;
+                prefs.edit().putLong("safeUntil", System.currentTimeMillis() + 30L * 60 * 1000).apply();     // the page runs light for half an hour (no effects, short lists)
+                final boolean again = goneCount > 2;         // it died again and again with this page: start from the first screen
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() { rebuildWeb(again ? "" : back); }
+                });
+                return true;
             }
-        });
+        };
+    }
 
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);   // for the "now playing" notification
+    /** throw the WebView away and make a new one (its process died); opens `back` (a page of the server) or the first screen */
+    private void rebuildWeb(String back) {
+        WebView old = web;
+        web = null;
+        if (old != null) {
+            try {
+                holder.removeView(old);
+                old.removeJavascriptInterface("RofpalysApp");
+                old.destroy();
+            } catch (RuntimeException ignored) {
+                // it is dead anyway
+            }
         }
-        if (b != null) {
-            web.restoreState(b);
-            if (web.getUrl() != null) return;
+        PlaybackService.stopAll(this);                       // the sound went with the process: no notification that plays nothing
+        buildWeb();
+        if (visible) { web.onResume(); web.resumeTimers(); }
+        if (back != null && !back.isEmpty()) loadServer(back); else loadShell("");
+    }
+
+    /** open a page of the server (the ngrok warning page is skipped, as in shouldOverrideUrlLoading) */
+    private void loadServer(String u) {
+        if (web == null) return;
+        if (isNgrok(Uri.parse(u))) {
+            Map<String, String> h = new HashMap<>();
+            h.put(NGROK_SKIP, "1");
+            web.loadUrl(u, h);
+        } else {
+            web.loadUrl(u);
         }
-        handleIntent(getIntent());
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        if (web != null) web.saveState(out);
+        String u = pageUrl;
+        if (u != null && u.length() < 2000 && isServer(u)) out.putString("url", u);
     }
 
     @Override
@@ -152,10 +238,10 @@ public class MainActivity extends Activity {
             String u = d.getQueryParameter("u");
             if (u != null && !normalize(u).isEmpty()) { loadShell("#connect=" + Uri.encode(u)); return; }
         }
-        if (web.getUrl() == null) loadShell("");
+        if (web != null && web.getUrl() == null) loadShell("");
     }
 
-    void loadShell(String hash) { web.loadUrl(SHELL + hash); }
+    void loadShell(String hash) { if (web != null) web.loadUrl(SHELL + hash); }
 
     static final String NGROK_SKIP = "ngrok-skip-browser-warning";
 
@@ -169,28 +255,49 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         visible = true;
-        web.onResume();
-        web.resumeTimers();
+        if (web != null) { web.onResume(); web.resumeTimers(); }
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         visible = false;
-        if (!playing) { web.onPause(); web.pauseTimers(); }     // keep playing in the background; stop the page when nothing plays (saves battery)
+        if (!playing && web != null) { web.onPause(); web.pauseTimers(); }     // keep playing in the background; stop the page when nothing plays (saves battery)
     }
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack() && isServer(pageUrl)) web.goBack();
+        if (web != null && web.canGoBack() && isServer(pageUrl)) web.goBack();
         else moveTaskToBack(true);                              // the music goes on
+    }
+
+    /** Android says it is short of memory: tell the page (it drops effects and caches); written in the notebook when it is serious */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level < 10) return;                                 // 10 = TRIM_MEMORY_RUNNING_LOW and higher
+        long now = SystemClock.elapsedRealtime();
+        if (now - trimAt < 30000) return;
+        trimAt = now;
+        if (level >= 15 || level >= 60) Problems.add("Android is short of memory (level " + level + "); music " + (playing ? "playing" : "not playing") + "; screen " + (visible ? "open" : "in the background"));
+        exec("window.dispatchEvent(new Event('rofpalys-lowmem'))");
     }
 
     @Override
     protected void onDestroy() {
         if (current == this) current = null;
+        if (!isFinishing()) Problems.add("Android closed the screen of the app (memory)" + (playing ? " while music was playing" : ""));
         PlaybackService.stopAll(this);
-        if (web != null) { web.removeJavascriptInterface("RofpalysApp"); web.destroy(); web = null; }
+        if (web != null) {
+            WebView w = web;
+            web = null;
+            try {
+                w.removeJavascriptInterface("RofpalysApp");
+                w.destroy();
+            } catch (RuntimeException ignored) {
+                // already gone
+            }
+        }
         super.onDestroy();
     }
 
@@ -342,7 +449,9 @@ public class MainActivity extends Activity {
             try {
                 JSONObject o = new JSONObject(json);
                 boolean p = o.optBoolean("playing", false);
+                boolean changed = p != playing;
                 playing = p;
+                if (changed) runOnUiThread(new Runnable() { @Override public void run() { applyPriority(); } });   // music playing: Android keeps the WebView process (the sound) alive in the background
                 if (p) runOnUiThread(new Runnable() { @Override public void run() { askNotifications(); } });   // no notification permission = no media card in the quick panel / "Output media"
                 Bitmap art = null;
                 String a = o.optString("art", "");
@@ -375,6 +484,56 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /** Settings: may Rofpalys run in the background without the battery saver stopping it? (Samsung: "Sleeping apps" / battery optimisation) */
+        @JavascriptInterface
+        public boolean batteryFree() {
+            if (Build.VERSION.SDK_INT < 23) return true;
+            try {
+                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+            } catch (RuntimeException e) {
+                return true;
+            }
+        }
+
+        /** Settings: Android shows its own question "Allow Rofpalys to run in the background?" (only the person can say yes) */
+        @JavascriptInterface
+        public void batteryAsk() {
+            if (!isServer(pageUrl)) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException e) {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        } catch (RuntimeException ignored) {
+                            // this phone has no such screen
+                        }
+                    }
+                }
+            });
+        }
+
+        /** the page runs light for a while after the WebView process died (no effects, short lists) */
+        @JavascriptInterface
+        public boolean safeMode() { return System.currentTimeMillis() < prefs.getLong("safeUntil", 0); }
+
+        /** Settings: the notebook of problems (what Android or the app did wrong lately) */
+        @JavascriptInterface
+        public String problems() { return isServer(pageUrl) ? Problems.text() : ""; }
+
+        @JavascriptInterface
+        public void clearProblems() { if (isServer(pageUrl)) Problems.clear(); }
+
+        /** the page tells about a problem of its own (a script error that came again and again); short, no personal data */
+        @JavascriptInterface
+        public void logProblem(String what) {
+            if (!isServer(pageUrl) || what == null) return;
+            Problems.add("page: " + (what.length() > 400 ? what.substring(0, 400) : what));
         }
 
         @JavascriptInterface

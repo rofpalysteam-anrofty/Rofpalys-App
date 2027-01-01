@@ -1,0 +1,221 @@
+/* Rofpalys Web - look "Laut" (the sea). Default look since 5.21.0.
+   Idea: music travels as waves - the logo is a swirl, the cover is a record, the rings around it are the waves.
+   Made to be light: flat solid surfaces, NO blur, NO big moving layers, only small transform animations (they run on the graphics chip, not on the page).
+   Palette: laut malam (deep sea teal) + kunyit (turmeric) + kapur (lime white).
+   Copyright (C) 2026 rofpalys-nagiryu - GPL-3.0-or-later */
+
+html[data-theme="laut"] {
+  --bg: #0b2a30; --side: #082126; --panel: #0f343b; --panel2: #143f47; --hover: #1b4d56; --row: #12373f; --card: #12373f; --card2: #194853; --grid: #1e515b; --edge: #1e515b;
+  --accent: #ffb32a; --accent2: #ffc95c; --gold: #ffc95c; --text: #eef3ec; --dim: #8db3b0; --red: #ff6f5e; --ok: #5fe3a1; --warn: #ffb32a; --info: #6ccfe6; --violet: #7ad7c8;
+  --on-accent: #1c1200; --lyr: #a8c9c5;
+  --r: 14px; --rs: 8px; --btn-r: 12px; --cut: 0px; --glow: none; --caps: none; --track: 5px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Noto Sans CJK SC", "Noto Sans JP", sans-serif;
+  --font-head: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", "Noto Serif CJK SC", "Noto Serif JP", serif; --ls: 0;
+  --hole: var(--side);
+  color-scheme: dark;
+}
+html[data-theme="laut"][data-accent="cover"] { --accent: rgb(var(--cover-rgb, 255 179 42)); --accent2: color-mix(in srgb, rgb(var(--cover-rgb, 255 179 42)) 72%, white); }
+html[data-theme="laut"] body { background: var(--bg); }
+html[data-theme="laut"] h1, html[data-theme="laut"] h2, html[data-theme="laut"] h3 { letter-spacing: -.01em; }
+html[data-theme="laut"] :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- frame: flat, edge to edge (no floating blocks, no glass) */
+html[data-theme="laut"] .shell { padding: 0; gap: 0; background: var(--bg); grid-template-rows: minmax(0, 1fr) 76px; }
+html[data-theme="laut"] .side { background: var(--side); border-right: 1px solid var(--grid); padding: 10px 10px 0; gap: 4px; border-radius: 0; }
+html[data-theme="laut"] .stage { background: var(--bg); border-radius: 0; }
+html[data-theme="laut"] .right { background: var(--panel); border-radius: 0; border-left: 1px solid var(--grid); }
+html[data-theme="laut"] .ambient { display: none; }
+html[data-theme="laut"] .side-top, html[data-theme="laut"] .lib-panel { background: none; border-radius: 0; }
+html[data-theme="laut"] .side-top { padding: 0; }
+html[data-theme="laut"] .lib-panel { border-top: 1px solid var(--grid); margin-top: 8px; }
+html[data-theme="laut"] .brand { padding: 10px 12px 12px; font-family: var(--font-head); font-weight: 700; font-size: 21px; letter-spacing: -.01em; }
+html[data-theme="laut"] .brand img { filter: none; width: 32px; height: 32px; border-radius: 10px; }
+html[data-theme="laut"] .brand em { text-transform: none; letter-spacing: 0; font-size: 11px; background: var(--panel2); color: var(--accent); border: 1px solid var(--grid); }
+html[data-theme="laut"] .nav-i { height: 42px; border-radius: 10px; font-weight: 600; }
+html[data-theme="laut"] .nav-i:hover { background: var(--panel); }
+html[data-theme="laut"] .nav-i.on { background: var(--panel2); color: var(--text); }
+html[data-theme="laut"] .nav-i.on .ic { color: var(--accent); filter: none; }
+html[data-theme="laut"] .nav-i .badge { animation: none; }
+html[data-theme="laut"] .lib-item { border-radius: 10px; } html[data-theme="laut"] .lib-item .cover { border-radius: 8px; }
+html[data-theme="laut"] .lib-item:hover { background: var(--panel); } html[data-theme="laut"] .lib-item.on { background: var(--panel2); }
+html[data-theme="laut"] .top.solid { background: var(--bg); backdrop-filter: none; box-shadow: 0 1px 0 var(--grid); }
+html[data-theme="laut"] .top .nav-btn, html[data-theme="laut"] .pill-listen { background: var(--panel2); }
+html[data-theme="laut"] .top .nav-btn:hover, html[data-theme="laut"] .pill-listen:hover { background: var(--hover); }
+html[data-theme="laut"] .pill-listen .dot { animation: none; }
+html[data-theme="laut"] .top-search input { background: var(--panel); border: 1px solid var(--grid); border-radius: 12px; }
+html[data-theme="laut"] .top-search input:hover { background: var(--panel2); }
+html[data-theme="laut"] .top-search input:focus { border-color: var(--accent); background: var(--panel); }
+html[data-theme="laut"] .top-search kbd { border-color: var(--grid); }
+html[data-theme="laut"] .avatar { background: var(--accent); box-shadow: none; }
+html[data-theme="laut"] .main { padding: 84px 32px 40px; scroll-behavior: auto; }
+html[data-theme="laut"] .view { animation: laIn .2s ease-out both; }
+html[data-theme="laut"] .rise, html[data-theme="laut"] .v-hero-txt > * { animation: none; }
+@keyframes laIn { from { opacity: 0; } }
+
+/* ---------------------------------------------------------------- desktop player bar */
+html[data-theme="laut"] .bar { background: var(--side); border-top: 1px solid var(--grid); padding: 0 16px; gap: 12px; grid-template-columns: minmax(180px, 1fr) minmax(320px, 620px) minmax(180px, 1fr); }
+html[data-theme="laut"] .bar-l .cover-slot, html[data-theme="laut"] .mini .cover-slot { position: relative; flex: none; width: 56px; height: 56px; border-radius: 50%; cursor: pointer; }
+html[data-theme="laut"] .bar-l .cover, html[data-theme="laut"] .mini .cover { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); transform: none; }
+html[data-theme="laut"] .bar-l .cover:hover { transform: none; }
+html[data-theme="laut"] .cover-slot::after { content: ""; position: absolute; z-index: 3; inset: 41%; border-radius: 50%; background: var(--hole); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent); pointer-events: none; }
+html[data-theme="laut"] .cover-slot .cover img { animation: laSpin 12s linear infinite; animation-play-state: paused; }
+html.is-playing[data-theme="laut"] .cover-slot .cover img { animation-play-state: running; }
+html[data-theme="laut"] .bar-title { font-weight: 700; font-size: 14.5px; }
+html[data-theme="laut"] .bar-play { width: 44px; height: 44px; background: var(--accent); color: var(--on-accent); }
+html[data-theme="laut"] .bar-play:hover { background: var(--accent2); color: var(--on-accent); }
+html[data-theme="laut"] .bar-seek { --fill: var(--accent); font-size: 11.5px; }
+html[data-theme="laut"] .bar-seek .rng { --track: 4px; }
+html[data-theme="laut"] .bar-vol { width: 100px; }
+html[data-theme="laut"] .btn.on::after { display: none; }
+@media (max-width: 1280px) { html[data-theme="laut"] .bar-vol { display: none; } }
+@keyframes laSpin { to { transform: rotate(360deg); } }
+
+/* ---------------------------------------------------------------- cards, lists, controls */
+html[data-theme="laut"] .card { padding: 10px; border: 1px solid transparent; border-radius: 14px; transition: background .15s, border-color .15s; }
+html[data-theme="laut"] .card:hover { background: var(--card2); border-color: var(--grid); transform: none; box-shadow: none; }
+html[data-theme="laut"] .card:active { transform: none; }
+html[data-theme="laut"] .card-art { border-radius: 10px; box-shadow: none; margin-bottom: 10px; }
+html[data-theme="laut"] .card.round .card-art { border-radius: 50%; }
+html[data-theme="laut"] .card-t { font-weight: 650; }
+html[data-theme="laut"] .card-play { background: var(--accent); box-shadow: none; }
+html[data-theme="laut"] .shelf-row .card { flex-basis: 164px; }
+html[data-theme="laut"] .shelf-arrow { background: var(--panel2); border: 1px solid var(--grid); box-shadow: none; }
+html[data-theme="laut"] .row { height: 60px; border-radius: 10px; }
+html[data-theme="laut"] .row:hover, html[data-theme="laut"] .row.sel { background: var(--row); }
+html[data-theme="laut"] .row.playing { background: color-mix(in srgb, var(--accent) 11%, transparent); }
+html[data-theme="laut"] .row.lifting { box-shadow: none; outline: 1px solid var(--grid); }
+html[data-theme="laut"] .tr-head, html[data-theme="laut"] .view .tr-head { background: var(--bg); backdrop-filter: none; text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+html[data-theme="laut"] .btn.primary:hover { transform: none; box-shadow: none; }
+html[data-theme="laut"] .btn.pill:not(.primary), html[data-theme="laut"] .v-act { border-color: var(--grid); background: none; }
+html[data-theme="laut"] .btn.pill:not(.primary):hover, html[data-theme="laut"] .v-act:hover { background: var(--panel2); }
+html[data-theme="laut"] .chip { background: var(--panel2); border: 1px solid var(--grid); height: 34px; }
+html[data-theme="laut"] .chip:hover { background: var(--hover); }
+html[data-theme="laut"] .chip.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+html[data-theme="laut"] .input, html[data-theme="laut"] .v-field { background: var(--panel); border-color: var(--grid); }
+html[data-theme="laut"] .v-play { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+html[data-theme="laut"] .v-play:hover { background: var(--accent2); }
+html[data-theme="laut"] .v-play.on::after { display: none; }
+html[data-theme="laut"] .v-eyebrow, html[data-theme="laut"] .v-pill, html[data-theme="laut"] .np-ctx-s, html[data-theme="laut"] .np-pane-h h3, html[data-theme="laut"] .q-h, html[data-theme="laut"] .np-q, html[data-theme="laut"] .v-mixtag span { text-transform: none; letter-spacing: 0; }
+html[data-theme="laut"] .v-eyebrow { font-weight: 600; font-size: 13px; color: var(--dim); }
+html[data-theme="laut"] .page-title, html[data-theme="laut"] .sec-head h2, html[data-theme="laut"] .v-home-title, html[data-theme="laut"] .v-hero-title, html[data-theme="laut"] .modal-title { font-family: var(--font-head); font-weight: 700; letter-spacing: -.015em; }
+html[data-theme="laut"] .v-home-title { background: none; color: var(--text); -webkit-background-clip: border-box; background-clip: border-box; font-size: clamp(28px, 3.6vw, 42px); }
+html[data-theme="laut"] .v-hero-title { text-shadow: none; font-size: clamp(34px, 5vw, 72px); line-height: 1.06; }
+html[data-theme="laut"] .v-hero-title.long { font-size: clamp(26px, 3.4vw, 50px); }
+html[data-theme="laut"] .sec-head h2 { font-size: 22px; }
+html[data-theme="laut"] .menu, html[data-theme="laut"] .modal { background: var(--panel2); border: 1px solid var(--grid); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+html[data-theme="laut"] .modal { border-radius: 18px; }
+html[data-theme="laut"] .menu.sheet { border-radius: 18px 18px 0 0; }
+html[data-theme="laut"] .modal-back.in { background: rgba(2, 12, 15, .74); backdrop-filter: none; }
+html[data-theme="laut"] .toast { background: var(--panel2); color: var(--text); border: 1px solid var(--grid); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+html[data-theme="laut"] .empty-ic { animation: none; }
+html[data-theme="laut"] .set-card { border: 1px solid var(--grid); }
+
+/* ---------------------------------------------------------------- home: "continue listening" = a record with ripples */
+html[data-theme="laut"] .v-continue { background: var(--card); border: 1px solid var(--grid); border-radius: 18px; padding: 22px 24px 22px 30px; gap: 34px; transition: border-color .15s; }
+html[data-theme="laut"] .v-continue:hover { transform: none; box-shadow: none; border-color: color-mix(in srgb, var(--accent) 40%, var(--grid)); }
+html[data-theme="laut"] .v-continue.now { box-shadow: none; border-color: var(--accent); }
+html[data-theme="laut"] .v-cont-bg { display: none; }
+html[data-theme="laut"] .v-cont-art { width: 124px; border-radius: 50%; box-shadow: 0 0 0 9px rgba(238, 243, 236, .045), 0 0 0 19px rgba(238, 243, 236, .03), 0 0 0 30px rgba(238, 243, 236, .018); }
+html[data-theme="laut"] .v-cont-art .cover { border-radius: 50%; }
+html[data-theme="laut"] .v-cont-art::after { content: ""; position: absolute; z-index: 3; inset: 42%; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 65%, transparent); pointer-events: none; }
+html[data-theme="laut"] .v-continue .v-eyebrow { color: var(--accent); }
+html[data-theme="laut"] .v-cont-title { font-weight: 700; }
+html[data-theme="laut"] .v-quick { background: var(--card); border: 1px solid transparent; border-radius: 12px; height: 62px; }
+html[data-theme="laut"] .v-quick:hover, html[data-theme="laut"] .v-quick:focus-within { background: var(--card2); border-color: var(--grid); transform: none; box-shadow: none; }
+html[data-theme="laut"] .v-quick-art { box-shadow: none; width: 62px; height: 62px; }
+html[data-theme="laut"] .v-tile-play { background: var(--accent); box-shadow: none; }
+html[data-theme="laut"] .v-genre { transition: none; box-shadow: none; border-radius: 14px; }
+html[data-theme="laut"] .v-genre:hover { transform: none; box-shadow: none; }
+html[data-theme="laut"] .v-genre-art { box-shadow: none; transition: none; }
+html[data-theme="laut"] .v-genre:hover .v-genre-art { transform: rotate(24deg); }
+html[data-theme="laut"] .v-mixtag b { text-shadow: none; }
+html[data-theme="laut"] .v-mixcard .card-art .cover, html[data-theme="laut"] .v-mixcard:hover .card-art .cover { transition: none; transform: none; }
+
+/* album / artist / playlist pages: one flat tint, no blurred cover behind */
+html[data-theme="laut"] .v-hero { background: linear-gradient(180deg, color-mix(in srgb, var(--hcc) 42%, var(--bg)), var(--bg)); }
+html[data-theme="laut"] .v-hero-bg { display: none; }
+html[data-theme="laut"] .v-hero-art { box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .6); animation: none; border-radius: 12px; }
+html[data-theme="laut"] .v-hero-art.round { border-radius: 50%; }
+html[data-theme="laut"] .v-body::before { background: linear-gradient(180deg, color-mix(in srgb, var(--hcc) 18%, var(--bg)), var(--bg)); height: 200px; }
+
+/* ---------------------------------------------------------------- login: slow ripples instead of blurred blobs */
+html[data-theme="laut"] .login { background: var(--bg); }
+html[data-theme="laut"] .login .blob { display: none; }
+html[data-theme="laut"] .login::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-radial-gradient(circle at 50% 36%, transparent 0 58px, rgba(255, 179, 42, .08) 59px 60px);
+  -webkit-mask-image: radial-gradient(circle at 50% 36%, #000, transparent 70%); mask-image: radial-gradient(circle at 50% 36%, #000, transparent 70%); }
+html[data-theme="laut"] .login-card { background: var(--panel); border: 1px solid var(--grid); border-radius: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); backdrop-filter: none; }
+
+/* ---------------------------------------------------------------- Now Playing: the turntable */
+html[data-theme="laut"] .np-bg { background: var(--bg); }
+html[data-theme="laut"] .np-bgl { display: none; }
+html[data-theme="laut"] .np-tint { background: radial-gradient(120% 65% at 50% 0%, color-mix(in srgb, rgb(var(--glow-rgb, 31, 182, 122)) 24%, var(--bg)), var(--bg) 72%); }
+html[data-theme="laut"] .np-viz { opacity: .42; }
+html[data-theme="laut"] .np-x, html[data-theme="laut"] .np-more { background: var(--panel2); backdrop-filter: none; }
+html[data-theme="laut"] .np-x:hover, html[data-theme="laut"] .np-more:hover { background: var(--hover); }
+html[data-theme="laut"] .np-title { font-family: var(--font-head); font-weight: 700; letter-spacing: -.015em; }
+html[data-theme="laut"] .np-play { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+html[data-theme="laut"] .np-play:hover { box-shadow: none; transform: none; background: var(--accent2); }
+html[data-theme="laut"] .np-seekbar { --fill: var(--accent); }
+html[data-theme="laut"] .np-tabs { background: var(--side); backdrop-filter: none; border-top-color: var(--grid); }
+html[data-theme="laut"] .np-mini { background: var(--panel2); box-shadow: none; border: 1px solid var(--grid); }
+html[data-theme="laut"] .ly-line { font-weight: 700; }
+html[data-theme="laut"] .ly-line[data-d], html[data-theme="laut"] .ly-line.on { filter: none; text-shadow: none; }
+html[data-theme="laut"] .ly-line.on::before { box-shadow: none; }
+html[data-theme="laut"] .q-row.now { background: var(--panel2); }
+
+/* the record */
+html[data-theme="laut"] .np-cover-box { --disc: 50%; }
+html[data-theme="laut"][data-disc="off"] .np-cover-box { --disc: var(--r); }
+html[data-theme="laut"] .np-cover-box > .np-cover { border-radius: var(--disc); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 22px 40px -16px rgba(0, 0, 0, .7); background: #05161a; }
+html[data-theme="laut"] .np-cover-box > .np-cover img { animation: laSpin 16s linear infinite; animation-play-state: paused; }
+html[data-theme="laut"] .np.is-playing .np-cover-box > .np-cover img { animation-play-state: running; }
+html[data-theme="laut"][data-disc="off"] .np-cover-box > .np-cover img { animation: none; }
+/* grooves + shine (they stay still while the cover turns) and the spindle hole */
+html[data-theme="laut"] .np-cover-box > .np-cover::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: repeating-radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0 3px, rgba(0, 0, 0, .11) 3.5px 4px), conic-gradient(from 20deg, rgba(255, 255, 255, 0) 0 8%, rgba(255, 255, 255, .13) 12%, rgba(255, 255, 255, 0) 18% 58%, rgba(255, 255, 255, .1) 62%, rgba(255, 255, 255, 0) 68%); }
+html[data-theme="laut"] .np-cover-box > .np-cover::after { content: ""; position: absolute; z-index: 3; inset: 43.5%; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 0 9px rgba(0, 0, 0, .38); pointer-events: none; }
+html[data-theme="laut"][data-disc="off"] .np-cover-box > .np-cover::before, html[data-theme="laut"][data-disc="off"] .np-cover-box > .np-cover::after { display: none; }
+/* rings around it: the waves (one ring is still, one goes out while the song plays) */
+html[data-theme="laut"] .np-cover-box::before { inset: -7%; z-index: -1; border-radius: 50%; background: none; filter: none; opacity: 1; border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); outline: 1px solid color-mix(in srgb, var(--accent) 10%, transparent); outline-offset: clamp(10px, 4cqw, 28px); transition: none; }
+html[data-theme="laut"] .np.is-playing .np-cover-box::before { animation: laRing 3.6s ease-out infinite; }
+@keyframes laRing { from { transform: scale(.93); opacity: .9; } to { transform: scale(1.1); opacity: 0; } }
+html[data-theme="laut"][data-disc="off"] .np-cover-box::before { display: none; }
+/* the tonearm: parked while paused, moves over the record as the song goes on (--prog = 0..100) */
+html[data-theme="laut"] .np-cover-box::after { content: ""; position: absolute; z-index: 4; right: -4%; top: 1.5%; width: 47%; height: 18px; margin-top: -9px; pointer-events: none;
+  background: radial-gradient(circle at calc(100% - 9px) 50%, var(--bg) 0 3.5px, #cfe0dc 4px 9px, transparent 9.5px), linear-gradient(var(--accent), var(--accent)) left center / 10% 8px no-repeat, linear-gradient(#cfe0dc, #cfe0dc) 0 center / 100% 4px no-repeat;
+  transform-origin: calc(100% - 9px) 50%; transform: rotate(-88deg); transition: transform .7s cubic-bezier(.3, .8, .3, 1); filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .45)); }
+html[data-theme="laut"] .np.is-playing .np-cover-box::after { transform: rotate(calc(-72deg + var(--prog, 0) * .24deg)); }
+html[data-theme="laut"][data-disc="off"] .np-cover-box::after { display: none; }
+html[data-theme="laut"] .np-cover-in { animation-duration: .45s; }
+
+/* ---------------------------------------------------------------- phones: tab bar + docked player (flat, always with words) */
+@media (max-width: 859px) {
+  html[data-theme="laut"] .shell { display: block; }
+  html[data-theme="laut"] .main { padding: 66px 16px calc(148px + env(safe-area-inset-bottom)); }
+  html[data-theme="laut"] .top { height: 56px; padding: 0 16px; }
+  html[data-theme="laut"] .top .brand-m { font-family: var(--font-head); font-weight: 700; font-size: 20px; }
+  html[data-theme="laut"] .page-title { font-size: 28px; }
+  html[data-theme="laut"] .v-home-title { font-size: 30px; }
+  html[data-theme="laut"] .shelf-row .card { flex-basis: 140px; }
+  html[data-theme="laut"] .tabs { background: var(--side); backdrop-filter: none; border-top: 1px solid var(--grid); height: calc(58px + env(safe-area-inset-bottom)); }
+  html[data-theme="laut"] .tab { font-size: 11px; font-weight: 600; }
+  html[data-theme="laut"] .tab.on { color: var(--text); }
+  html[data-theme="laut"] .tab.on .ic { color: var(--accent); transform: none; }
+  html[data-theme="laut"] .tab .ic { transition: none; }
+  html[data-theme="laut"] .tab.on::before { content: ""; position: absolute; top: 0; left: 32%; right: 32%; height: 2px; border-radius: 0 0 2px 2px; background: var(--accent); }
+  html[data-theme="laut"] .mini { --hole: var(--panel2); left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom)); height: 60px; padding: 0 8px 0 12px; gap: 12px; border-radius: 0; background: var(--panel2); border-top: 1px solid var(--grid); box-shadow: none; }
+  html[data-theme="laut"] .mini .cover-slot { width: 42px; height: 42px; }
+  html[data-theme="laut"] .mini .mt b { font-weight: 650; }
+  html[data-theme="laut"] .mini-play { width: 42px; height: 42px; background: var(--accent); color: var(--on-accent); }
+  html[data-theme="laut"] .mini-prog { left: 0; right: 0; top: 0; bottom: auto; height: 2px; border-radius: 0; background: rgba(238, 243, 236, .1); }
+  html[data-theme="laut"] .mini-prog i { background: var(--accent); }
+  html[data-theme="laut"] .mini.hide { transform: translateY(160%); }
+  html[data-theme="laut"] .np-cover-box::before { outline-offset: 12px; }
+}
+
+/* ---------------------------------------------------------------- Lite / "Animations" off: the record stays still, nothing moves on its own */
+html.lite[data-theme="laut"] .cover-slot .cover img, html.lite[data-theme="laut"] .np-cover-box > .np-cover img, html.nomotion[data-theme="laut"] .cover-slot .cover img, html.nomotion[data-theme="laut"] .np-cover-box > .np-cover img { animation: none; }
+html.lite[data-theme="laut"] .np.is-playing .np-cover-box::before, html.nomotion[data-theme="laut"] .np.is-playing .np-cover-box::before { animation: none; }
+html.lite[data-theme="laut"] .np-cover-box::after, html.nomotion[data-theme="laut"] .np-cover-box::after { transition: none; }
+html.lite[data-theme="laut"] .view, html.nomotion[data-theme="laut"] .view { animation: none; }

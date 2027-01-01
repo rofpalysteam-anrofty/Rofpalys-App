@@ -9,6 +9,7 @@
   const T = (k, v) => RW.t(k, v);
 
   const THEMES = [
+    { id: 'laut', name: 'Laut', bg: '#0b2a30', panel: '#143f47', acc: '#ffb32a', txt: '#eef3ec', dim: '#8db3b0' },
     { id: 'aurora', name: 'Aurora', bg: '#0b0d22', panel: '#232744', acc: '#8aa4ff', txt: '#f4f6ff', dim: '#a5adc6' },
     { id: 'modern', name: 'Modern', bg: '#0a0b0d', panel: '#1b1f25', acc: '#1fb67a', txt: '#f1f4f8', dim: '#8e99aa' },
     { id: 'classic', name: 'Classic', bg: '#0b0705', panel: '#261811', acc: '#a96f3a', txt: '#ead9bd', dim: '#8a7660' },
@@ -45,6 +46,33 @@
     const status = h('span', { class: 'set-state' + (on ? ' on' : ''), text: T(on ? 'settings.notif_on' : 'settings.notif_off') });
     const open = typeof A.openNotifySettings === 'function' && !on ? h('button', { type: 'button', class: 'btn pill', text: T('settings.notif_open'), on: { click: () => { try { A.openNotifySettings(); } catch (e) { /* old app */ } } } }) : null;
     return row(T('settings.notif'), T('settings.notif_d'), h('div.set-inline', status, open));
+  }
+  /** Android app only (the page asks the app; an older app has no such methods and the rows are simply not shown):
+   *  1. may the app ignore battery saving, so that the music is not stopped in the background (Samsung, Xiaomi ...)?  2. the notes the app keeps when something went wrong. */
+  function healthRows() {
+    const A = window.RofpalysApp;
+    if (!(RW.appenv && RW.appenv.inApp) || !A) return [];
+    const rows = [];
+    if (typeof A.batteryFree === 'function' && typeof A.batteryAsk === 'function') {
+      let free = true; try { free = !!A.batteryFree(); } catch (e) { free = true; }
+      const status = h('span', { class: 'set-state' + (free ? ' on' : ''), text: T(free ? 'settings.battery_on' : 'settings.battery_off') });
+      const ask = h('button', { type: 'button', class: 'btn pill', text: T('settings.battery_ask'), hidden: free, on: { click: () => { try { A.batteryAsk(); } catch (e) { /* old app */ } } } });
+      const again = () => { try { const f = !!A.batteryFree(); status.textContent = T(f ? 'settings.battery_on' : 'settings.battery_off'); status.classList.toggle('on', f); ask.hidden = f; } catch (e) { /* ignore */ } };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+      rows.push(row(T('settings.battery'), T('settings.battery_d'), h('div.set-inline', status, ask)));
+    }
+    if (typeof A.problems === 'function') {
+      const pre = h('pre', { class: 'set-log', hidden: true });
+      const text = () => { try { return String(A.problems() || '').trim(); } catch (e) { return ''; } };
+      const show = h('button', { type: 'button', class: 'btn pill', text: T('settings.p_show'), on: { click: () => { const t = text(); pre.textContent = t || T('settings.p_none'); pre.hidden = !pre.hidden; } } });
+      const copy = h('button', { type: 'button', class: 'btn pill', text: T('settings.p_copy'), on: { click: async () => {
+        const t = text(); if (!t) { ui.toast(T('settings.p_none')); return; }
+        try { await navigator.clipboard.writeText(t); ui.toast(T('settings.p_copied')); } catch (e) { pre.textContent = t; pre.hidden = false; }
+      } } });
+      const clear = h('button', { type: 'button', class: 'btn pill', text: T('settings.p_clear'), on: { click: () => { try { A.clearProblems(); } catch (e) { /* old app */ } pre.textContent = T('settings.p_none'); } } });
+      rows.push(h('div', { class: 'set-row col' }, h('div.set-l', h('b', { text: T('settings.problems') }), h('span', { text: T('settings.problems_d') })), h('div.set-inline', show, copy, clear), pre));
+    }
+    return rows;
   }
   function card(...kids) { return h('div.set-card', kids.filter(Boolean)); }
   function section(id, icon, title, ...kids) {
@@ -137,7 +165,7 @@
 
   /* ================================================================ small drawn previews */
   function themePreview(t) {
-    const b = h('button', { type: 'button', class: 'set-theme' + ((P.setting('theme') || 'aurora') === t.id ? ' on' : ''), role: 'radio', 'aria-checked': String((P.setting('theme') || 'aurora') === t.id), 'aria-label': t.name, data: { t: t.id },
+    const b = h('button', { type: 'button', class: 'set-theme' + ((P.setting('theme') || 'laut') === t.id ? ' on' : ''), role: 'radio', 'aria-checked': String((P.setting('theme') || 'laut') === t.id), 'aria-label': t.name, data: { t: t.id },
       style: { '--pb': t.bg, '--pp': t.panel, '--pa': t.acc, '--pt': t.txt, '--pd': t.dim } },
     h('div.stp', h('i.stp-side'), h('div.stp-main', h('i.stp-hero'), h('i.stp-row'), h('i.stp-row.s'), h('i.stp-row'), h('i.stp-play'))),
     h('div.set-theme-n', h('b', { text: t.name }), h('span', { html: RW.icon('check', 16) })));
@@ -176,8 +204,9 @@
         h('div.set-row.col', h('div.set-l', h('b', { text: T('settings.theme') }), h('span', { text: T('settings.theme_d') })), themes),
         row(T('settings.accent'), T('settings.accent_d'), accentSeg),
         row(T('settings.motion'), T('settings.motion_d'), sw(P.setting('motion') !== false, v => { P.set('motion', v); RW.applyLook(); }, T('settings.motion'))),
+        row(T('settings.disc'), T('settings.disc_d'), sw(P.setting('disc') !== false, v => { P.set('disc', v); RW.applyLook(); }, T('settings.disc'))),
         RW.setLite ? row(T('settings.lite'), T('settings.lite_d'), sw(RW.liteOn(), v => RW.setLite(v), T('settings.lite'))) : null,
-        mediaControlsRow()));
+        mediaControlsRow(), ...healthRows()));
 
     /* ---- playback */
     const qDesc = h('p.set-hint');

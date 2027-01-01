@@ -21,6 +21,8 @@ on:
     branches: [main, master]       # every push builds (no 'paths' filter: after a force push with a new history GitHub may skip such a filter)
     paths-ignore:
       - server.json                # the server writes its NEW address here at every start (rofpalys server 1 publish): that must not build the apps again - they read this file at run time
+      - 'zips/**'                  # the archive of the full zips of every version (see zips/README.md) is only a store
+      - 'docs/buku/**'             # the Rofpalys book (chapters only): a chapter must not build the apps again
 
 permissions:
   contents: write            # to make the Release
@@ -39,7 +41,7 @@ jobs:
       - id: v
         run: |
           v="$(tr -d ' \r\n' < VERSION)"
-          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.20.4"; exit 1; }
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION must look like 5.21.0"; exit 1; }
           echo "v=$v" >> "$GITHUB_OUTPUT"
 
   apk:
@@ -160,13 +162,16 @@ jobs:
         env:
           V: ${{ needs.version.outputs.v }}
         run: |
-          (cd dist && sha256sum Rofpalys.apk Rofpalys-Windows.zip | tee SHA256SUMS.txt)
+          # the full install zip (the whole Rofpalys for Termux / Linux, with the app sources) - the same file that is kept in zips/
+          python3 tools/build_full_zip.py --out fullzip
+          cp "fullzip/rofpalys_${V}_full.zip" dist/
+          (cd dist && sha256sum Rofpalys.apk Rofpalys-Windows.zip "rofpalys_${V}_full.zip" | tee SHA256SUMS.txt)
           python3 tools/release_notes.py "$V" --repo "$GITHUB_REPOSITORY" --sums dist/SHA256SUMS.txt > NOTES.md
           echo "title=$(python3 tools/release_notes.py "$V" --title)" >> "$GITHUB_OUTPUT"
           cat NOTES.md
 
       # A Release that GitHub has locked ("immutable releases") can never get other files. A push that does not change VERSION (a README fix, say) then must not fail the build:
-      # the files stay as they are and the log says so. To publish new files: change the number in VERSION (5.20.3 -> 5.20.4) and push.
+      # the files stay as they are and the log says so. To publish new files: change the number in VERSION (5.20.4 -> 5.21.0) and push.
       - name: Is this version already a locked Release?
         id: locked
         env:
@@ -191,6 +196,7 @@ jobs:
           files: |
             dist/Rofpalys.apk
             dist/Rofpalys-Windows.zip
+            dist/rofpalys_${{ needs.version.outputs.v }}_full.zip
             dist/SHA256SUMS.txt
 
       # Older versions that are in CHANGELOG.md get the same tidy title and notes (their files stay as they are).

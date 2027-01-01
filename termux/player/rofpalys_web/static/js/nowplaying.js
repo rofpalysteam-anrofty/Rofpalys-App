@@ -334,12 +334,13 @@
   function renderVisIcon() { if (E.visBtn) E.visBtn.classList.toggle('on', (P.setting('vis') || 'bars') !== 'off'); }
 
   /* ================================================================ the animation loop: seek bar, lyrics, breathing cover, visualizer */
+  let liteTick = 0;
   function startLoop() { if (raf) return; idle = 0; raf = requestAnimationFrame(frame); }
   function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopLoop(); else if (isOpen) startLoop(); });
   function resize() {
     if (!root || !E.viz) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2); const r = root.getBoundingClientRect();
+    dpr = document.documentElement.classList.contains('lite') ? 1 : Math.min(window.devicePixelRatio || 1, 2); const r = root.getBoundingClientRect();
     cw = Math.max(1, r.width); ch = Math.max(1, r.height);
     E.viz.width = Math.round(cw * dpr); E.viz.height = Math.round(ch * dpr);
     if (E.cover) { const c = E.cover.getBoundingClientRect(); ring = { x: c.left - r.left + c.width / 2, y: c.top - r.top + c.height / 2, r: c.width / 2 }; }
@@ -355,6 +356,8 @@
     if (tab !== 'queue' || !RW.isMobile()) tickLyrics(t);
     /* when paused and everything has settled, draw rarely */
     if (!playing) { idle++; if (idle > 45 && idle % 8) return; } else idle = 0;
+    const lite = document.documentElement.classList.contains('lite');
+    if (lite && playing && (liteTick ^= 1)) return;            // Lite: the picture at 30 frames a second (the bar and the lyrics above still run every frame)
     const mode = P.setting('vis') || 'bars', still = RW.reduceMotion();
     PL.spectrum(spec);
     const n = vals.length;
@@ -365,7 +368,7 @@
       vals[i] = tv > vals[i] ? vals[i] + (tv - vals[i]) * 0.55 : Math.max(tv, vals[i] - 0.025);
       peaks[i] = Math.max(vals[i], peaks[i] - 0.008);
     }
-    if (E.cover && !still) { let lv = 0; for (let i = 0; i < 6; i++) lv += vals[i]; lv /= 6; E.cover.style.transform = playing ? 'scale(' + (1 + lv * 0.045).toFixed(4) + ')' : ''; }
+    if (E.cover && !still && !lite) { let lv = 0; for (let i = 0; i < 6; i++) lv += vals[i]; lv /= 6; E.cover.style.transform = playing ? 'scale(' + (1 + lv * 0.045).toFixed(4) + ')' : ''; }
     draw(mode, still);
   }
   function draw(mode, still) {

@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-def rofVersion = (project.findProperty('rofVersion') ?: '5.20.4').toString()
+def rofVersion = (project.findProperty('rofVersion') ?: '5.21.0').toString()
 def rofCode = (rofVersion.split('\\.').collect { it.toInteger() }).with { it[0] * 10000 + it[1] * 100 + it[2] }
 
 android {

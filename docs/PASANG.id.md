@@ -1,4 +1,6 @@
-# Rofpalys 5.20.3 - pasang dan nyalakan (Cloudflare)
+# Rofpalys 5.21.0 - pasang dan nyalakan (Cloudflare)
+
+> Versi buku yang lebih lengkap: [docs/buku/04-pasang-dan-jalankan.md](https://github.com/rofpalysteam-anrofty/Rofpalys-App/blob/main/docs/buku/04-pasang-dan-jalankan.md). Setiap versi juga tersedia sebagai zip di [zips/](https://github.com/rofpalysteam-anrofty/Rofpalys-App/tree/main/zips).
 
 ## Cara kerjanya (singkat)
 
@@ -15,8 +17,11 @@ Hanya HP A yang dipakai (`rofpalys server 1`). `rofpalys_server_2` boleh diabaik
 ## 1. Pasang Rofpalys (sekali saja, di Termux)
 
 ```sh
-pkg install -y python
-cd ~/rofpalys_5.20.3_full/anrofty_rofpalys      # folder tempat file ini berada
+pkg install -y python unzip
+# zip penuh diekstrak ke folder ini; di dalamnya selalu ada anrofty_rofpalys/
+mkdir -p ~/rofpalys_5.21.0 && cd ~/rofpalys_5.21.0
+unzip ~/storage/downloads/rofpalys_5.21.0_full.zip      # (jalankan termux-setup-storage sekali, bila belum)
+cd anrofty_rofpalys
 sh rofpalys install
 ```
 
@@ -34,7 +39,7 @@ Kalau `pkg` bilang paket tidak ditemukan, atau `cloudflared --version` error, tu
 
 ## 3. Buat token GitHub (sekali saja, RAHASIA)
 
-Token ini yang mengizinkan server menulis alamat barunya ke `server.json`. Buat di browser (github.com):
+Token ini yang mengizinkan server menulis alamat barunya ke `server.json`. Ada dua jenis yang berfungsi: **fine-grained** (disarankan, langkah di bawah) dan **classic** dengan scope `public_repo` (berfungsi juga, tetapi cakupannya lebih luas: semua repo publik Anda; ganti ke fine-grained bila sempat). Buat di browser (github.com):
 
 1. **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**
 2. Nama bebas (misalnya `rofpalys-server`). **Repository access: Only select repositories** > pilih **Rofpalys-App** saja.
@@ -82,11 +87,15 @@ Di latar belakang: `rofpalys server 1 --tunnel --daemon` (`rofpalys server 1 sta
 
 ## 6. APK dan aplikasi Windows
 
-Ambil `Rofpalys.apk` (dan `Rofpalys-Windows.zip`) dari **Releases > v5.20.3** di GitHub-mu. APK ini memakai kunci tanda tangan sementara, jadi kalau sudah ada
+Ambil `Rofpalys.apk` (dan `Rofpalys-Windows.zip`) dari **Releases > v5.21.0** di GitHub-mu. APK ini memakai kunci tanda tangan sementara, jadi kalau sudah ada
 Rofpalys lama di HP: **copot dulu yang lama**, lalu pasang yang baru (akunmu ada di server, tidak hilang).
 Supaya update berikutnya tidak perlu mencopot: tambahkan kunci tanda tangan (docs/SETUP.md, "signing key").
 
+**APK baru dibutuhkan untuk perbaikan aplikasi mogok (5.21.0).** Tampilan baru (Laut) dan perbaikan halaman datang lewat **Update** (`rofpalys server 1 update`), tetapi perbaikan di dalam aplikasi itu sendiri (WebView dibangun ulang setelah dimatikan Android, Catatan masalah, izin latar belakang) hanya ada di APK baru.
+
 Buka app: ia membaca alamat terbaru dari GitHub dan langsung masuk. Tidak ada yang perlu diketik.
+
+Di **Pengaturan** ada dua baris baru (Android): **Tetap memutar di latar belakang** (izinkan agar Samsung/Xiaomi tidak menghentikan musik) dan **Catatan masalah** (Lihat / Salin / Hapus; salin isinya bila app mogok lagi dan kirim sebagai laporan). Belum diuji di HP asli oleh pembuat kode.
 
 - Server dimatikan lalu dinyalakan lagi (alamat baru): app yang sedang terbuka menampilkan layar "Maaf, server tidak terhubung." setelah beberapa detik, lalu pindah sendiri ke alamat baru.
   Kalau tidak mau menunggu, tekan **Update**.
@@ -130,4 +139,5 @@ Detail dan batas paket gratis: `docs/SERVERS.md`.
 - `rofpalys_center/ rofpalys_system/ ...` : pemutar + modul (dipasang oleh `rofpalys install`)
 - `rofpalys_web/` : halaman web
 - `rofpalys_server_1/` , `rofpalys_server_2/` : server HP A dan HP B
+- `BACA_DULU.md` : berkas ini
 - `rofpalys_app/` : kode untuk GitHub-mu (APK Android + aplikasi Windows), TIDAK dipasang di HP

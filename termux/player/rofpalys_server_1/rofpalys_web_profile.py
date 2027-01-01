@@ -20,7 +20,7 @@ MAX_DAYS, MAX_LISTEN_CALL = 400, 300                          # listening time: 
 ID_RE = re.compile(r"^[0-9a-f]{12}$")
 SETTINGS = {                                                 # key -> validator (anything else is dropped)
     "lang": lambda v: v in ("en", "id", "zh", "de", "ja", "ru"),
-    "theme": lambda v: v in ("aurora", "classic", "modern", "cyberpunk"),
+    "theme": lambda v: v in ("laut", "aurora", "classic", "modern", "cyberpunk"),
     "quality": lambda v: v in ("orig", "high", "normal", "low"),
     "accent": lambda v: v in ("cover", "theme"),
     "vis": lambda v: v in ("bars", "wave", "ring", "off"),
@@ -30,6 +30,7 @@ SETTINGS = {                                                 # key -> validator 
     "crossfade": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 12,
     "share": lambda v: isinstance(v, bool),
     "motion": lambda v: isinstance(v, bool),
+    "disc": lambda v: isinstance(v, bool),                                                   # Now Playing: the cover as a turning record (Laut look)
     "shuffle": lambda v: isinstance(v, bool),
     "autoplay": lambda v: isinstance(v, bool),
     "repeat": lambda v: v in ("off", "all", "one"),

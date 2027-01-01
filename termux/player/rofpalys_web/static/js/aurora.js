@@ -8,15 +8,19 @@
   'use strict';
   const RW = window.RW, de = document.documentElement;
 
-  /** weak device? few cores / little memory / the browser asks to save data. The person's own choice (Settings) wins. */
+  /** light by default where it matters: every phone / tablet (touch), a browser that asks to save data, a computer with very few cores - and for a while after the
+      Android app's WebView process died (the app says so). Lite only drops blur and big animations; everything works as before. The person's own choice (Settings) wins. */
   RW.autoLite = () => {
-    const nav = navigator, c = nav.connection || {}, touch = matchMedia('(pointer: coarse)').matches, cores = nav.hardwareConcurrency || 8, mem = nav.deviceMemory || 8;
-    return c.saveData === true || (touch ? (cores <= 4 || mem <= 2) : cores <= 2);        // a phone with 4 cores or less / 2 GB or less; a computer only when it is really small
+    const nav = navigator, c = nav.connection || {}, touch = matchMedia('(pointer: coarse)').matches, cores = nav.hardwareConcurrency || 8;
+    try { if (window.RofpalysApp && window.RofpalysApp.safeMode && window.RofpalysApp.safeMode()) return true; } catch (e) { /* no bridge */ }
+    return c.saveData === true || touch || cores <= 2;
   };
   RW.liteOn = () => { const v = RW.lsGet('lite', null); return v === null || v === undefined || v === '' ? RW.autoLite() : v === true || v === 'true' || v === 1 || v === '1'; };
   RW.setLite = on => { RW.lsSet('lite', !!on); applyLite(); };
   function applyLite() { de.classList.toggle('lite', RW.liteOn()); }
   applyLite();
+  /** the phone is short of memory (the Android app tells): drop the effects at once, for this session; the caches may go */
+  addEventListener('rofpalys-lowmem', () => { de.classList.add('lite', 'lowmem'); try { RW.emit('lowmem'); } catch (e) { /* not ready */ } });
 
   /* ---- spinning record + progress ring */
   const setPlaying = on => de.classList.toggle('is-playing', !!on);
@@ -24,7 +28,7 @@
   function ring(t, dur) {
     const p = dur > 0 ? Math.max(0, Math.min(100, t / dur * 100)) : 0, q = Math.round(p * 2) / 2;            // half-percent steps: no repaint for nothing
     if (q === last) return; last = q;
-    document.querySelectorAll('.bar, .mini').forEach(el => el.style.setProperty('--prog', q));
+    document.querySelectorAll('.bar, .mini, .np-cover-box').forEach(el => el.style.setProperty('--prog', q));
   }
   RW.on('player:state', on => setPlaying(on));
   const PL = RW.player, tick = () => ring(PL.now(), PL.duration());

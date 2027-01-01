@@ -1,0 +1,19 @@
+/* Rofpalys Web - perf: rules that make the page cheaper for every theme (loaded last)
+   1. long lists: a row that is not on the screen costs nothing
+   2. Lite / low memory: no blur and no big moving layers. A blurred layer as big as the screen needs a lot of graphics memory, and on a weak phone the page died of it.
+   Copyright (C) 2026 rofpalys-nagiryu - GPL-3.0-or-later */
+
+/* 1. rows outside the screen are not laid out or painted (the height is remembered once the row has been seen) */
+.tracks > .row, .q-list > .row { content-visibility: auto; contain-intrinsic-block-size: auto 60px; }
+.more-sentinel { grid-column: 1 / -1; height: 1px; pointer-events: none; }
+
+/* 2. Lite (phones by default, "Lite" in Settings, or the app after Android ran short of memory) */
+html.lite *, html.lite *::before, html.lite *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.lite .np-bgl, html.lite .np-cover-box::before, html.lite .login .blob { display: none !important; }
+html.lite .np-bgl.on { animation: none !important; }
+html.lite .v-hero-bg .cover, html.lite .v-cont-bg .cover { display: none; }
+html.lite .ly-line, html.lite .ly-line[data-d] { filter: none; }
+
+@media (prefers-reduced-transparency: reduce) {
+  *, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}

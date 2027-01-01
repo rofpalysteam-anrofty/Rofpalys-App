@@ -129,3 +129,7 @@ html[data-theme="cyberpunk"] .eq-thumb { border-radius: 2px; transform: rotate(4
 .set-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .set-state { font-weight: 700; font-size: 13px; color: var(--dim); }
 .set-state.on { color: var(--ok, #2ad18c); }
+
+/* the notes of the Android app (Settings > Problem notes) */
+.set-log { margin: 10px 0 0; padding: 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--panel); border: 1px solid var(--grid); border-radius: var(--rs); user-select: text; -webkit-user-select: text; }
+.set-log[hidden] { display: none; }

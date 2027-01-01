@@ -14,7 +14,7 @@ A music player with a web page, an Android app and a Windows app - the songs, ac
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%C2%B7%20Windows%20%C2%B7%20Web%20%C2%B7%20Termux-555)
 
-[**Download**](#download) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Versions](#versions) &nbsp;·&nbsp; [Docs](docs/) &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Bahasa Indonesia](README.id.md)
+[**Download**](#download) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [The story](#the-story) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Versions and zips](#versions-and-every-zip) &nbsp;·&nbsp; [**The book**](docs/buku/README.md) &nbsp;·&nbsp; [Changelog](CHANGELOG.md) &nbsp;·&nbsp; [Bahasa Indonesia](README.id.md)
 
 </div>
 
@@ -27,6 +27,28 @@ simple windows onto that page. Nothing goes to a cloud service of ours - the mus
 
 This repository is the **app side** of Rofpalys: the code of the Android and Windows apps, the GitHub workflow that builds them and puts them in a [Release](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases),
 and the Termux (desktop) installer that carries the whole Rofpalys (web page + servers).
+
+## The story
+
+Rofpalys began with a developer trying to **download music files in Termux** - music from YouTube, played on the phone. It worked, but it felt **too simple and not enough**. So the developer asked:
+*what if this became a server and a music app?* The phone that holds the songs would be the **server**, and the music would be heard through an **app** - the Android APK, a Windows app or a browser.
+That question became Rofpalys: a Python player (terminal and window), then a web player, then the apps, two servers, accounts, a GitHub workflow that builds everything, and a server that writes its own address to GitHub.
+The whole story, with a timeline from **1 November 2026**, is in [chapter 1 of the book](docs/buku/01-sejarah.md) (in Bahasa Indonesia).
+
+## The Rofpalys book
+
+A long, plain-language book that explains Rofpalys end to end - history, purpose, how it works, how to install it, and **every series with what it does, how it works and which packages it holds**.
+It is written in **Bahasa Indonesia** (this README tells the same story in English); English chapters may follow.
+
+| Chapter | |
+|---|---|
+| [**Table of contents**](docs/buku/README.md) | all chapters, reading paths |
+| [1 - History](docs/buku/01-sejarah.md) · [2 - Purpose and principles](docs/buku/02-tujuan-dan-prinsip.md) · [3 - How it works](docs/buku/03-cara-kerja.md) | the story, the reasons, the big picture |
+| [4 - Install and run](docs/buku/04-pasang-dan-jalankan.md) | Termux, Cloudflare, the token, the APK, accounts, mails |
+| [5 - Series and zips](docs/buku/05-seri-dan-zip.md) | every series 5.9 - 5.21: function, how it works, packages |
+| [12 - Q&A](docs/buku/12-tanya-jawab.md) · [13 - Glossary](docs/buku/13-glosarium.md) | real questions, every term |
+
+Chapters 6 - 11 (the Python packages, the server, the web page, the apps, security, building and releasing) are still being written.
 
 ## Screenshots
 
@@ -53,7 +75,10 @@ and the Termux (desktop) installer that carries the whole Rofpalys (web page + s
 - 🌍 **Six languages** - English, Bahasa Indonesia, 中文, Deutsch, 日本語, Русский.
 - 🖥️ **Everywhere** - Android app, Windows app, any browser, and the whole thing installs on Termux / Linux with `git`.
 - 🔗 **A link that stays the same** (optional) - ngrok, a Cloudflare tunnel or an address of your own - with a **separate address for the apps** and one for the **web page**, built into the apps so nobody types a server name. *(5.20.0)* - or a new Cloudflare address at every start that the server publishes to GitHub for the apps *(5.20.3)*
-- ✨ **A new look - "Aurora"** - transparent glass panels over a soft moving light, light on the phone's battery (a *Lite* mode switches the effects off). *(5.20.0)*
+- 🌊 **A new default look - "Laut" (the sea)** - flat deep-sea teal, one turmeric accent, serif headlines, **no blur and no big moving layers**. **Now Playing is a turntable**: the cover is a record that turns while the song plays and a tonearm moves over it as the song goes on. *(5.21.0)*
+- 🛟 **A steadier Android app** - if Android kills the page process the app builds a new one; "Problem notes" in Settings; a one-tap request to keep playing in the background; Lite mode turns on by itself on weak phones; long lists are drawn in pieces. *(5.21.0, needs the new APK - not yet tried on a real phone)*
+- 🗂️ **Every version as a zip** - [`zips/`](zips/README.md) holds `rofpalys_<version>_full.zip` for 5.18.0 - 5.21.0 with SHA-256 sums. *(5.21.0)*
+- ✨ **The "Aurora" look** - transparent glass panels over a soft moving light, light on the phone's battery (a *Lite* mode switches the effects off). *(5.20.0)*
 - 🔑 **Forgot password by e-mail** - Rofpalys e-mails a code from a Gmail, then you choose a new password; a mail is sent after sign-up and when an account is deleted; a private register **"User account"** (3 passwords) exists only on the server. There is no Premium. *(5.20.0)*
 - ⬇️ **Update from GitHub inside the app** - no new APK, no sign-out (for the page and the server; the native part of an app still needs a new APK). *(5.20.0)*
 - 🔄 **The library scans itself** quietly whenever the app is opened - there is no *Scan library* button any more. *(5.20.0)*
@@ -67,6 +92,7 @@ Every Release has the files below. The newest ones are always at these links:
 | 📱 **Android** 7.0+ | `Rofpalys.apk` | [**Download**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest/download/Rofpalys.apk) |
 | 🖥️ **Windows** 10 / 11 | `Rofpalys-Windows.zip` | [**Download**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/latest/download/Rofpalys-Windows.zip) |
 | 🐧 **Termux / Linux** | the whole Rofpalys, installed with `git` | [see below](#termux--linux-with-git) |
+| 📦 **Every version as one zip** | the whole project, installed with `sh rofpalys install` | [**zips/**](zips/README.md) |
 | All versions | with notes and `SHA256SUMS.txt` | [**Releases**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases) |
 
 **The server address finds itself:** the Android and Windows apps only know the *name of this repository*. The owner's server writes its (new) address into [`server.json`](server.json) here every time it starts (`rofpalys server 1 publish`); the apps read it when they open, so nobody types a server name and a new address needs **no new APK**. When the server was off, the app says so and has a button **Update**. Everything is online only while the owner's phone runs the server (a Cloudflare quick address: new at every start; the web address for browsers is in the same file).
@@ -108,19 +134,22 @@ The full list of commands: [docs/SERVERS.md](docs/SERVERS.md).
 - **The apps** are small shells around the page. The first screen asks for the server address (or both addresses) and says *"Sorry, the server is not connected."* when no server answers.
 - **This repository** builds the Android APK and the Windows zip on GitHub (Actions) and publishes them as a Release.
 
-## Versions
+## Versions and every zip
 
-Every version has its own Release with notes and the files. The full history is in the [Changelog](CHANGELOG.md).
+Every version has its own Release with notes and the files. The full history is in the [Changelog](CHANGELOG.md), the story of every series in [chapter 5 of the book](docs/buku/05-seri-dan-zip.md), and **every version as one zip** in [`zips/`](zips/README.md) (sizes and SHA-256 there).
 
-| Version | Date | What is new |
-|---|---|---|
-| [**5.20.4**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.4) | 2026-12-29 | When GitHub refuses the server's address, the log shows GitHub's own reason; new `publish check` shows whose token it is and whether it may write (apps unchanged) |
-| [**5.20.3**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.3) | 2026-12-28 | Cloudflare quick addresses: the server writes its new address into `server.json` of GitHub at every start, the apps read it (button **Update**), no new APK per restart |
-| [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | The built-in server address is really inside the Android app (5.20.1 had it only in the Windows app); the build checks it |
-| [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | The owner's fixed server address is built into the Android and Windows apps; web address; Indonesian setup guide |
-| [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | New "Aurora" glass look, separate server / web addresses built into the apps, Gmail mails + forgot password by code, private "User account" register, ID codes for Chat, Update from GitHub inside the app, automatic quiet library scan, wider Android permissions and a stronger media session, no Premium |
-| [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Now-playing notification with the Rofpalys logo (like a music app), music keeps playing in the background and stops when the app is swiped away, ngrok fixes, new project page |
-| [**5.18.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.18.0) | 2026-12-16 | First release: Android and Windows apps, two servers (phone A / B), accounts only, download place, fixed links, Termux install with git |
+| Version | Date | What is new | Full zip |
+|---|---|---|---|
+| [**5.21.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.21.0) | 2027-01-01 | New default look **Laut** (flat, light, a turntable for Now Playing); a steadier Android app (new page process after a kill, Problem notes, background permission, Lite on weak phones); long lists drawn in pieces; every version as a zip; the Rofpalys book | [zip](zips/rofpalys_5.21.0_full.zip) |
+| [**5.20.4**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.4) | 2026-12-29 | When GitHub refuses the server's address, the log shows GitHub's own reason; new `publish check` shows whose token it is and whether it may write (apps unchanged) | [zip](zips/rofpalys_5.20.4_full.zip) |
+| [**5.20.3**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.3) | 2026-12-28 | Cloudflare quick addresses: the server writes its new address into `server.json` of GitHub at every start, the apps read it (button **Update**), no new APK per restart | [zip](zips/rofpalys_5.20.3_full.zip) |
+| [**5.20.2**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.2) | 2026-12-27 | The built-in server address is really inside the Android app (5.20.1 had it only in the Windows app); the build checks it | [zip](zips/rofpalys_5.20.2_full.zip) |
+| [**5.20.1**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.1) | 2026-12-27 | The owner's fixed server address is built into the Android and Windows apps; web address; Indonesian setup guide | [zip](zips/rofpalys_5.20.1_full.zip) |
+| [**5.20.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.20.0) | 2026-12-27 | New "Aurora" glass look, separate server / web addresses built into the apps, Gmail mails + forgot password by code, private "User account" register, ID codes for Chat, Update from GitHub inside the app, automatic quiet library scan, wider Android permissions and a stronger media session, no Premium | [zip](zips/rofpalys_5.20.0_full.zip) |
+| [**5.19.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.19.0) | 2026-12-18 | Now-playing notification with the Rofpalys logo (like a music app), music keeps playing in the background and stops when the app is swiped away, ngrok fixes, new project page | [zip](zips/rofpalys_5.19.0_full.zip) |
+| [**5.18.0**](https://github.com/rofpalysteam-anrofty/Rofpalys-App/releases/tag/v5.18.0) | 2026-12-16 | First release: Android and Windows apps, two servers (phone A / B), accounts only, download place, fixed links, Termux install with git | [zip](zips/rofpalys_5.18.0_full.zip) |
+
+Series 5.9 - 5.17 (the Termux-only and early-app years) are told in the book, but **their zips are not in this repository**: the code was never committed before 5.18.0, so there is nothing honest to rebuild.
 
 To make a new version: change the number in [`VERSION`](VERSION), add a section to [`CHANGELOG.md`](CHANGELOG.md) and push - the workflow builds it and makes the Release ([docs/SETUP.md](docs/SETUP.md#making-a-new-version)).
 
@@ -132,6 +161,8 @@ To make a new version: change the number in [`VERSION`](VERSION), add a section 
 | [docs/SETUP.md](docs/SETUP.md) | put the project on your own GitHub, the signing key, making a version, building without GitHub |
 | [android/README.md](android/README.md) | the Android app: how it is built, files, safety notes |
 | [termux/README.md](termux/README.md) | the Termux (desktop) install |
+| [docs/buku/](docs/buku/README.md) | **the Rofpalys book** (Bahasa Indonesia): history, purpose, how it works, install, every series |
+| [zips/](zips/README.md) | every version as one zip with SHA-256 sums |
 | [CHANGELOG.md](CHANGELOG.md) | what changed in each version |
 
 ## What is in this repository
@@ -142,9 +173,10 @@ README.md · README.id.md · CHANGELOG.md · LICENSE · VERSION
 android/                              the Android app (Java: a WebView, a media notification and a background service)
 windows/                              the Windows app (Go: one small exe that opens the page in an app window)
 shell/                                the first screen of both apps (server address, "server not connected", switching between two servers)
-tools/                                make_keystore.py · sync_shell.py · make_icons.py · release_notes.py
+tools/                                make_keystore.py · sync_shell.py · make_icons.py · release_notes.py · build_full_zip.py
 termux/                               install.sh and player/ (the whole Rofpalys: web page + servers + player, for Termux / Linux)
-docs/                                 the guides and the pictures of this page
+docs/                                 the guides, the pictures of this page and the book (docs/buku/)
+zips/                                 every version as one zip (rofpalys_<version>_full.zip) + SHA256SUMS.txt
 ```
 
 ## Build it yourself
@@ -157,6 +189,7 @@ docs/                                 the guides and the pictures of this page
 
 ## Status and honest notes
 
+- **5.21.0 (honest):** the causes of the freezes were found by reading the code and the page was measured in a **desktop** browser (4000 songs, CPU slowed 4 times: a frame took 17 ms in Laut, 51 - 78 ms in Aurora). **Nothing of it was run on a real phone**, and the Android Java is compiled by the workflow, not on the author's machine. The fixes to the app itself need the new APK (remove the old app first); **Settings > Problem notes** is there for reports.
 - The apps only **show your own server**. When both servers are off the app says *"Sorry, the server is not connected."* and keeps trying.
 - A quick tunnel (`--tunnel`) gets a **new address each time** the server starts. For an address that never changes use a fixed link ([docs/SERVERS.md](docs/SERVERS.md#a-fixed-address)).
 - The Android APK and the Windows exe are built by GitHub from this source. The Windows exe is **not code-signed** (that costs money); the SHA-256 of every file is in `SHA256SUMS.txt`.

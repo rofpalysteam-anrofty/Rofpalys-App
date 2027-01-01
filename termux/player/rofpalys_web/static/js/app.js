@@ -5,18 +5,27 @@
   'use strict';
   const RW = window.RW, h = RW.h, ui = RW.ui, lib = RW.lib, P = RW.profile, PL = RW.player;
   const root = document.getElementById('app');
-  const THEME_RGB = { aurora: '138 164 255', modern: '31 182 122', classic: '169 111 58', cyberpunk: '255 43 214' };
-  const THEMES = ['aurora', 'modern', 'classic', 'cyberpunk'];
+  const THEME_RGB = { laut: '255 179 42', aurora: '138 164 255', modern: '31 182 122', classic: '169 111 58', cyberpunk: '255 43 214' };
+  const THEMES = ['laut', 'aurora', 'modern', 'classic', 'cyberpunk'];
 
   /* ---------------------------------------------------------------- look: theme, accent, motion, cover colour */
   /** 'cover' (colour of the album art) or 'theme'. Not chosen yet: Aurora and Modern follow the cover, Classic and Cyberpunk keep their own colour. */
   RW.accentMode = function () {
-    const ac = P.setting('accent'), th = P.setting('theme') || 'aurora';
+    const ac = P.setting('accent'), th = P.setting('theme') || 'laut';
     return ac === 'cover' || ac === 'theme' ? ac : (th === 'aurora' || th === 'modern' ? 'cover' : 'theme');
   };
+  /** 5.21: the look "Laut" is the new default. A person who still has the old default (Aurora) moves to it once; a person who chooses Aurora again keeps it. */
+  function migrateLook() {
+    try {
+      if (RW.lsGet('look_v', 0) >= 2) return;
+      RW.lsSet('look_v', 2);
+      if (P.setting('theme') === 'aurora') P.set('theme', 'laut', true);
+    } catch (e) { /* the old look stays */ }
+  }
   RW.applyLook = function () {
-    const th = P.setting('theme') || 'aurora', de = document.documentElement;
-    de.dataset.theme = THEMES.includes(th) ? th : 'aurora';
+    const th = P.setting('theme') || 'laut', de = document.documentElement;
+    de.dataset.theme = THEMES.includes(th) ? th : 'laut';
+    de.dataset.disc = P.setting('disc') === false ? 'off' : 'on';
     de.dataset.accent = RW.accentMode();
     de.classList.toggle('nomotion', RW.reduceMotion());
     const meta = document.querySelector('meta[name=theme-color]');
@@ -26,7 +35,7 @@
   let ambLayer = 0, curAmb = null;
   function paintAmbient() {
     const stage = document.querySelector('.ambient'); if (!stage) return;
-    const rgb = curAmb || THEME_RGB[document.documentElement.dataset.theme] || THEME_RGB.aurora;
+    const rgb = curAmb || THEME_RGB[document.documentElement.dataset.theme] || THEME_RGB.laut;
     const layers = stage.children; ambLayer = 1 - ambLayer;
     const on = layers[ambLayer], off = layers[1 - ambLayer];
     on.style.setProperty('--amb', rgb.replace(/ /g, ', ')); on.classList.add('on'); off.classList.remove('on');
@@ -40,7 +49,7 @@
     nowRgb = s ? c.r + ' ' + c.g + ' ' + c.b : null;                       // the raw colour tints the backgrounds ...
     document.documentElement.style.setProperty('--cover-rgb', s && c.acc ? c.acc.join(' ') : THEME_RGB[document.documentElement.dataset.theme]);   // ... a bright version is the accent
     if (!pageAmbient) { curAmb = nowRgb; paintAmbient(); }
-    const mini = document.querySelector('.mini'); if (mini) mini.style.setProperty('--amb', (nowRgb || THEME_RGB.aurora).replace(/ /g, ', '));
+    const mini = document.querySelector('.mini'); if (mini) mini.style.setProperty('--amb', (nowRgb || THEME_RGB.laut).replace(/ /g, ', '));
   }
   let pageAmbient = false;
 
@@ -271,7 +280,7 @@
       if (els.pill) { els.pill.hidden = !listenersN || RW.isMobile(); els.pill.lastChild.textContent = RW.t(listenersN === 1 ? 'listeners.n_one' : 'listeners.n_other', { n: listenersN }); }
     } catch (e) { /* offline */ }
   }
-  setInterval(updateListeners, 10000);
+  setInterval(() => { if (!document.hidden) updateListeners(); }, 10000);          // not in the background: nobody looks, and each poll goes through the tunnel
 
   function markNav() {
     const seg = location.hash.slice(2).split('/'), r = seg[0] || 'home', href = location.hash;
@@ -294,7 +303,7 @@
   const appOffer = () => !!(RW.state.session && RW.state.session.apk && RW.acct && !(RW.appenv && RW.appenv.inApp));
   function userMenu(anchor) {
     const langs = Object.entries(RW.i18n.langs).map(([c, n]) => ({ label: n, check: c === RW.i18n.lang, on: async () => { P.set('lang', c); await RW.setLang(c); } }));
-    const themes = [['aurora', 'Aurora'], ['modern', 'Modern'], ['classic', 'Classic'], ['cyberpunk', 'Cyberpunk']].map(([c, n]) => ({ label: n, check: (P.setting('theme') || 'aurora') === c, on: () => { P.set('theme', c); RW.applyLook(); } }));
+    const themes = [['laut', 'Laut'], ['aurora', 'Aurora'], ['modern', 'Modern'], ['classic', 'Classic'], ['cyberpunk', 'Cyberpunk']].map(([c, n]) => ({ label: n, check: (P.setting('theme') || 'laut') === c, on: () => { P.set('theme', c); RW.applyLook(); } }));
     ui.menu([
       { label: RW.t('nav.settings'), icon: 'settings', on: () => RW.go('#/settings') },
       { label: RW.t('drawer.stats'), icon: 'chart', on: () => RW.go('#/stats') },
@@ -388,6 +397,7 @@
     } catch (e) { if (e.message !== 'login') { RW.clear(root); if (e.status === 0 || e.message === 'offline') RW.srv.show({ reload: true }); else root.appendChild(ui.empty('wifi', RW.t('login.offline'), '', { label: RW.t('common.retry'), on: () => location.reload() })); } return; }
     const want = P.setting('lang') || RW.lsGet('lang', '') || RW.detectLang();
     if (want !== RW.i18n.lang) await RW.setLang(want);
+    migrateLook();
     RW.applyLook();
     PL.restore();
     mountShell();
@@ -404,8 +414,8 @@
 
   async function boot() {
     RW.applyLook = RW.applyLook;
-    const th = RW.lsGet('s_theme', 'aurora'); document.documentElement.dataset.theme = THEMES.includes(th) ? th : 'aurora';
-    { const a = RW.lsGet('s_accent', ''), t = RW.lsGet('s_theme', 'aurora'); document.documentElement.dataset.accent = a === 'cover' || a === 'theme' ? a : (t === 'aurora' || t === 'modern' ? 'cover' : 'theme'); }
+    const th0 = RW.lsGet('s_theme', 'laut'), th = th0 === 'aurora' && RW.lsGet('look_v', 0) < 2 ? 'laut' : th0; document.documentElement.dataset.theme = THEMES.includes(th) ? th : 'laut';
+    { const a = RW.lsGet('s_accent', ''), t = th; document.documentElement.dataset.accent = a === 'cover' || a === 'theme' ? a : (t === 'aurora' || t === 'modern' ? 'cover' : 'theme'); }
     await RW.setLang(RW.lsGet('lang', '') || RW.detectLang());
     let s = null;
     try { s = await RW.api.get('/api/session'); } catch (e) { root.appendChild(h('div.login', h('i.blob.b1'), h('i.blob.b2'), RW.logo(84, 'hero'))); RW.srv.show({ reload: true }); return; }

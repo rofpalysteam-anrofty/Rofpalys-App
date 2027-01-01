@@ -4,6 +4,32 @@ All notable changes of the Rofpalys apps and of the Rofpalys that ships with the
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH` and the number in [`VERSION`](VERSION) is the number of the Release.
 Each Release on GitHub shows the section of its own version below (the workflow fills it in from this file).
 
+## [5.21.0] - 2027-01-01 - Laut look, a steadier app, every version as a zip, and the Rofpalys book
+
+### Added
+- **A new look, "Laut" (the sea), the new default.** Flat deep-sea teal surfaces with one turmeric accent, serif headlines, **no blur and no big moving layers** (light on the battery and the memory). The signature is the player: **Now Playing is a turntable** - the cover is a record that turns while the song plays, a tonearm moves over it as the song goes on, and thin rings around it are the "waves". Settings > *Cover as a record* turns it into a plain square cover. People who still had the old default (Aurora) move to Laut once; Aurora, Modern, Classic and Cyberpunk stay in Settings.
+- **Android app: it does not freeze any more when the page process dies (needs the new APK).** If Android kills the WebView's render process, the app now builds a **new WebView** and opens the last page again (before, it kept using the dead one: a blank or frozen screen). Three deaths in a minute open the start page instead.
+- **Android: the "Problem notes".** The app writes down what went wrong (a crash, Android closing the page or the screen to free memory, a notification that Android refused) in a small notebook that survives the crash. Settings > *Problem notes* shows it, copies it for a bug report, clears it.
+- **Android: "Keep playing in the background".** Settings shows whether Rofpalys may ignore battery saving (phones such as Samsung and Xiaomi stop quiet apps) and asks Android for the permission with one tap.
+- **A guard for the page:** errors of the page are noted (and sent to the app's notebook), a small "Reload" bar appears when errors pile up, and a **recovery screen** (Reload / Light mode / Change server) appears when the page stays empty for 15 seconds.
+- **The zips of every version are in the repository:** the folder [`zips/`](zips/README.md) holds `rofpalys_<version>_full.zip` of 5.18.0, 5.19.0, 5.20.0 - 5.20.4 and this version, with SHA-256 sums. `tools/build_full_zip.py` builds one from the working tree or from any tag, and the Release now carries the full zip too.
+- **The Rofpalys book** ([`docs/buku/`](docs/buku/README.md), Bahasa Indonesia; the English README tells the same story): history (from the developer's own words), purpose and principles, how it works, a step-by-step install guide, **every series 5.9 - 5.21 with what it does, how it works and which packages it holds**, a Q&A from real problems and a glossary. Chapters on the Python packages, the server, the web page, the apps, security and building are still being written.
+
+### Changed
+- **Lighter by default on phones:** Lite mode now turns on by itself for touch screens, "data saver", weak devices (2 cores or fewer) and after Android reports low memory. In Lite there is no blur, the Now Playing canvas draws at 30 frames per second at normal resolution, and the page polls the server only while it is visible.
+- **Long lists are drawn in pieces:** a library of 4000 songs draws the first rows at once and the rest while you scroll (instead of all rows at once); rows outside the screen cost nothing (`content-visibility`).
+- The Now Playing visualiser is fainter in Laut, and the progress of the song is exposed to the look as `--prog` for the tonearm.
+- The servers accept the new settings (`theme` = `laut`, `disc`).
+
+### Fixed
+- The notification and the media service no longer crash the service when Android refuses to start a foreground service at that moment (the error is noted, a simple notification is tried, otherwise the service stops quietly).
+- The WebView state is no longer put into Android's saved state (it could be larger than Android allows and crash the app when it went to the background); only the address of the page is saved.
+
+### Notes
+- **A new APK is needed for the Android fixes** (and it is signed with a throw-away key until a signing key is added: remove the old app first; your account is on the server). The web look and the page fixes also come through the in-app **Update** / `rofpalys server N update`.
+- **Honest limits:** the causes of the freezes were found by reading the code and the page was measured in a desktop browser (4000 songs, the CPU slowed 4 times: a frame took 17 ms in Laut and 51 - 78 ms in Aurora). **None of it was run on a real phone** - the Java is compiled by the workflow, not by the author's machine. Please tell what you see (Settings > Problem notes is made for that).
+- Older zips (5.9 - 5.17) are not in the repository: their code was never committed. The book tells their story from the developer's notes.
+
 ## [5.20.4] - 2026-12-29 - When GitHub says no, the server says why (`publish check`)
 
 ### Added

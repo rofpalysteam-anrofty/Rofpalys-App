@@ -125,7 +125,7 @@ public class PlaybackService extends Service {
                 if (pos < 0) pos = 0;
                 posMs = pos;                                                   // show the new place at once; the page seeks and tells us again
                 cmd(String.format(Locale.US, "seek:%.1f", pos / 1000.0));
-                ui.post(new Runnable() { @Override public void run() { if (session != null) show(); } });
+                ui.post(new Runnable() { @Override public void run() { if (session != null) showSafe(); } });
             }
         });
         // a real media player for Android: the system lists the session in the lock screen, the quick panel and the "Output media" switcher (Samsung, Pixel, Xiaomi ...)
@@ -152,7 +152,7 @@ public class PlaybackService extends Service {
         else if (A_TOGGLE.equals(a)) { cmd("toggle"); }
         else if (A_NEXT.equals(a)) { cmd("next"); }
         else if (A_STOP.equals(a)) { stopSelf(); return START_NOT_STICKY; }   // the notification was swiped away
-        if (!foreground) show();                                   // startForegroundService() requires startForeground() soon
+        if (!foreground) showSafe();                               // startForegroundService() requires startForeground() soon
         return START_NOT_STICKY;
     }
 
@@ -172,7 +172,7 @@ public class PlaybackService extends Service {
                 playing = p;
                 durMs = d;
                 posMs = pos < 0 ? 0 : pos;
-                show();
+                showSafe();
             }
         });
     }
@@ -244,6 +244,31 @@ public class PlaybackService extends Service {
         }
     }
 
+    /**
+     * show() may fail (Android 12+ does not let an app in the background start a foreground service, a bad picture, no permission ...).
+     * A failure here used to end the whole app; now it is written down, the music goes on, and the service makes sure it never stays
+     * "started as foreground without startForeground()" (that is a crash by itself, 5 seconds later).
+     */
+    private void showSafe() {
+        try {
+            show();
+        } catch (RuntimeException e) {
+            Problems.add("notification: " + Problems.describe(e));
+            if (!foreground) {
+                try {
+                    Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+                    nb.setSmallIcon(R.drawable.ic_stat_rofpalys).setContentTitle(title.isEmpty() ? "Rofpalys" : title).setOngoing(playing);
+                    if (Build.VERSION.SDK_INT >= 29) startForeground(ID, nb.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                    else startForeground(ID, nb.build());
+                    foreground = true;
+                } catch (RuntimeException e2) {
+                    Problems.add("service stopped, it may not run now: " + Problems.describe(e2));
+                    stopSelf();                                       // the music still plays in the page; only the notification is missing
+                }
+            }
+        }
+    }
+
     private void show() {
         long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP;
@@ -278,7 +303,7 @@ public class PlaybackService extends Service {
                 .addAction(button(playing ? R.drawable.ic_pause : R.drawable.ic_play, playing ? R.string.act_pause : R.string.act_play, A_TOGGLE, 2))
                 .addAction(button(R.drawable.ic_next, R.string.act_next, A_NEXT, 3))
                 .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
-        if (cover != null) b.setLargeIcon(cover);
+        if (cover != null && !cover.isRecycled()) b.setLargeIcon(cover);
         Notification n = b.build();
 
         if (playing) {

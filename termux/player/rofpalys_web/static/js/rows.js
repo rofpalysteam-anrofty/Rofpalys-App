@@ -113,6 +113,35 @@
   };
   function $$sel(row) { RW.$$('.row.sel', row.parentNode).forEach(r => r.classList.remove('sel')); row.classList.add('sel'); }
 
+  /** Draw a long list a piece at a time. The first `step` items come at once (in frames of `chunk`, so the page never freezes); the next piece comes when the person
+      scrolls near the end. Thousands of songs therefore never put thousands of rows into a weak phone's memory (the page died of that).
+      make(from, to) -> a DocumentFragment with the items from..to-1.   o: { chunk, step, alive() }   returns { all() } (draw everything now) */
+  ui.progressive = (box, total, make, o) => {
+    o = o || {};
+    const lite = document.documentElement.classList.contains('lite');
+    const chunk = o.chunk || 70, step = Math.max(chunk, o.step || (lite ? 160 : 320));
+    let next = 0, upto = Math.min(step, total), io = null, pending = false;
+    const sentinel = document.createElement('div'); sentinel.className = 'more-sentinel'; sentinel.setAttribute('aria-hidden', 'true');
+    const alive = () => (o.alive ? o.alive() : (box.isConnected || next === 0));
+    const pump = () => {
+      pending = false;
+      const end = Math.min(next + chunk, upto);
+      if (end > next) { const frag = make(next, end); box.insertBefore(frag, sentinel.parentNode === box ? sentinel : null); next = end; }
+      if (next < upto) { pending = true; requestAnimationFrame(() => { if (alive()) pump(); else pending = false; }); return; }
+      if (next < total) {
+        if (typeof IntersectionObserver === 'undefined') { upto = total; pump(); return; }          // no observer: everything, as before
+        if (!sentinel.parentNode) box.appendChild(sentinel);
+        if (!io) io = new IntersectionObserver(es => {
+          if (!box.isConnected) { io.disconnect(); return; }
+          if (es.some(e => e.isIntersecting) && !pending && next < total) { upto = Math.min(total, upto + step); io.unobserve(sentinel); pump(); }
+        }, { rootMargin: '900px 0px' });
+        io.observe(sentinel);
+      } else { if (sentinel.parentNode) sentinel.remove(); if (io) io.disconnect(); }
+    };
+    pump();
+    return { all() { upto = total; if (!pending) pump(); } };
+  };
+
   /** a list of songs with the grey header (#, title, album, time) on wide screens */
   ui.trackList = (songs, o) => {
     o = o || {};
@@ -120,18 +149,15 @@
     const wrap = h('div.tracks', { role: 'table' });
     if (o.header !== false) wrap.appendChild(h('div.tr-head', h('div.t-idx', { text: '#' }), h('div', { text: RW.t('list.title') }), h('div.t-alb', { text: RW.t('list.album') }), h('span'), h('div.t-dur', { html: RW.icon('clock', 16) }), h('span')));
     const shown = o.limit ? songs.slice(0, o.limit) : songs;
-    const frag = document.createDocumentFragment();
-    // long lists are drawn in pieces so the page opens at once
-    const CH = 80;
-    const draw = from => {
-      for (let i = from; i < Math.min(from + CH, shown.length); i++) {
+    // long lists are drawn in pieces: the page opens at once and a huge library does not fill the memory
+    ui.progressive(wrap, shown.length, (from, to) => {
+      const frag = document.createDocumentFragment();
+      for (let i = from; i < to; i++) {
         const idx = o.numbered === false ? null : i;
         frag.appendChild(ui.songRow(shown[i], { index: idx != null ? idx : i, queue: ids, ctx: o.ctx, playlistId: o.playlistId, draggable: o.reorder, onMove: o.onMove, onChange: o.onChange, listIndex: i }));
       }
-      wrap.appendChild(frag);
-      if (from + CH < shown.length) requestAnimationFrame(() => { if (wrap.isConnected || from === 0) draw(from + CH); });
-    };
-    draw(0);
+      return frag;
+    }, { chunk: 80 });
     if (o.numbered === false) wrap.classList.add('nonum');
     return wrap;
   };
